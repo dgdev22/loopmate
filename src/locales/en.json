@@ -418,5 +418,40 @@
     "addToQueue": "Add to Queue",
     "cancel": "Cancel",
     "settings": "Settings"
+  },
+  "trim": {
+    "title": "Trim Video",
+    "description": "Keep only the part of a video you want.",
+    "select": "Select a video",
+    "originalDuration": "Original length",
+    "start": "Start (seconds)",
+    "end": "End (seconds)",
+    "resultDuration": "New length",
+    "reset": "Reset range",
+    "invalidRange": "Choose a start and end within the video, with the end after the start.",
+    "readError": "Could not read this video. Choose another file.",
+    "saveNote": "Saves a new MP4 next to the original. The original stays unchanged.",
+    "secondsValue": "{{value}} sec",
+    "moveUp": "Move up",
+    "moveDown": "Move down"
+  },
+  "playlist": {
+    "musicVideo": "Music Video",
+    "videoTools": "Video Tools",
+    "toolsDescription": "Simple video edits without a timeline.",
+    "tracks": "Music playlist (in order)",
+    "cover": "Cover image (optional)",
+    "length": "Playback length",
+    "source": "Tracks total",
+    "original": "Original",
+    "hours": "{{count}} h",
+    "custom": "Custom",
+    "customMinutes": "Minutes",
+    "invalidLength": "Enter a duration between 1 second and 12 hours.",
+    "outputLength": "Output length",
+    "repeatNote": "Tracks repeat in order to reach the selected length. The last track may be cut short.",
+    "cycles": "Playlist cycles: {{count}}",
+    "trackLimit": "Select up to 100 tracks for a timed playlist.",
+    "description": "Combine your music into a 16:9 MP4 for upload, with a cover image or black background."
   }
 }

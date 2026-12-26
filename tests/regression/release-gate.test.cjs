@@ -31,6 +31,7 @@ test('release publication depends on the shared quality gate and every platform 
     assert.equal(steps[upload].if, undefined)
   }
   const core = workflow('quality').jobs.core
+  assert.equal(core['runs-on'], 'ubuntu-24.04', 'Pin a supported OS for the locked Playwright version')
   for (const cmd of ['npm run lint', 'npm run test:all', 'npm run test:e2e']) {
     assert.ok(core.steps.some(step => step.run === cmd && !step['continue-on-error']))
   }
@@ -146,4 +147,15 @@ test('media binary digest check rejects changed downloads', () => {
   const hash = crypto.createHash('sha256').update(bytes).digest('hex')
   assert.doesNotThrow(() => verifyDigest(bytes, hash))
   assert.throws(() => verifyDigest(Buffer.from('changed'), hash), /checksum mismatch/)
+})
+
+test('every PR/main quality gate runs real packaged video workflows', () => {
+  const smoke = workflow('quality').jobs['native-smoke']
+  assert.ok(smoke)
+  const build = smoke.steps.findIndex(step => step.run?.includes('electron-builder --mac --dir'))
+  const native = smoke.steps.findIndex(step => step.run === 'npm run test:native')
+  assert.ok(build >= 0 && native > build)
+  assert.ok(smoke.steps[build].run.includes('--publish never'))
+  assert.equal(smoke.if, undefined)
+  assert.equal(smoke.steps[native]['continue-on-error'], undefined)
 })

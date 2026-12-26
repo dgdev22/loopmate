@@ -420,5 +420,40 @@
     "addToQueue": "큐에 추가",
     "cancel": "취소",
     "settings": "설정"
+  },
+  "trim": {
+    "title": "영상 자르기",
+    "description": "영상에서 원하는 구간만 남겨 저장하세요.",
+    "select": "영상 선택",
+    "originalDuration": "원본 길이",
+    "start": "시작 (초)",
+    "end": "끝 (초)",
+    "resultDuration": "저장할 구간 길이",
+    "reset": "구간 초기화",
+    "invalidRange": "영상 길이 안에서 시작 시간보다 끝 시간을 크게 설정하세요.",
+    "readError": "이 영상을 읽을 수 없습니다. 다른 파일을 선택하세요.",
+    "saveNote": "원본과 같은 폴더에 새 MP4를 저장합니다. 원본은 변경되지 않습니다.",
+    "secondsValue": "{{value}}초",
+    "moveUp": "위로 이동",
+    "moveDown": "아래로 이동"
+  },
+  "playlist": {
+    "musicVideo": "음악 영상 만들기",
+    "videoTools": "영상 편집 도구",
+    "toolsDescription": "복잡한 타임라인 없이 간단하게 편집하세요.",
+    "tracks": "음악 플레이리스트 (재생 순서)",
+    "cover": "커버 이미지 (선택)",
+    "length": "재생 시간",
+    "source": "곡 전체 길이",
+    "original": "원본 길이",
+    "hours": "{{count}}시간",
+    "custom": "직접 입력",
+    "customMinutes": "분",
+    "invalidLength": "1초 이상 12시간 이하의 길이를 입력하세요.",
+    "outputLength": "영상 길이",
+    "repeatNote": "선택한 시간까지 곡을 순서대로 반복합니다. 마지막 곡은 중간에 끝날 수 있습니다.",
+    "cycles": "반복 재생: {{count}}회",
+    "trackLimit": "시간 지정 플레이리스트에는 최대 100곡을 선택할 수 있습니다.",
+    "description": "커버 이미지 또는 검은 배경과 음악을 합쳐 업로드용 16:9 MP4를 만드세요."
   }
 }

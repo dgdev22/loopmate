@@ -11,6 +11,8 @@ import { ipcRenderer, contextBridge, IpcRendererEvent } from 'electron'
 contextBridge.exposeInMainWorld('electronAPI', {
   openFileDialog: (...args) => ipcRenderer.invoke('dialog:open-file', ...args),
   getVideoDuration: (videoPath) => ipcRenderer.invoke('video:get-duration', videoPath),
+  getTrimDuration: (inputPath: string) => ipcRenderer.invoke('video:trim-duration', inputPath),
+  trimVideo: (data: { inputPath: string; start: number; end: number }) => ipcRenderer.invoke('video:trim', data),
   processVideo: (data) => ipcRenderer.invoke('video:process', data),
   createFromImage: (data) => ipcRenderer.invoke('video:create-from-image', data),
   concatVideos: (data) => ipcRenderer.invoke('video:concat', data),

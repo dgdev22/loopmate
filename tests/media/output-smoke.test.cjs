@@ -23,9 +23,11 @@ const audio = loadModule('electron/utils/ffmpeg/audioProcessor.ts', overrides)
 const metadata = loadModule('electron/utils/ffmpeg/metadataAnalyzer.ts', overrides)
 const optimizer = loadModule('electron/utils/ffmpeg/playlistOptimizer.ts', overrides)
 const security = loadModule('electron/utils/security.ts', overrides)
+const { writeBlackStill } = loadModule('electron/utils/ffmpeg/stillImage.ts', overrides)
 
 for (const scenario of [
   { name: 'single audio', count: 1 },
+  { name: 'single audio without a cover', count: 1, noCover: true },
   { name: 'multi-track playlist (issue #1)', count: 2 },
   { name: 'segmented playlist with fade', count: 2, segmented: true }
 ]) {
@@ -48,7 +50,7 @@ for (const scenario of [
     fs.copyFileSync(input, input2)
     const original = fs.readFileSync(input)
     const context = vm.createContext({
-      fs, path, ffmpeg, log, Error,
+      fs, path, ffmpeg, log, Error, writeBlackStill,
       app: { getPath: () => tempDir },
       win: { isDestroyed: () => false, webContents: { send() {} } },
       lastProgressValue: 0,
@@ -79,7 +81,7 @@ for (const scenario of [
     ], context)
     const handler = loadHandler('video:create-from-image', context)
     const result = JSON.parse(await handler(null, {
-      imagePath, audioPath: [input, input2].slice(0, scenario.count),
+      imagePath: scenario.noCover ? '' : imagePath, audioPath: [input, input2].slice(0, scenario.count),
       enableFadeOut: !!scenario.segmented, fadeOutDuration: 1,
       enablePadding: false
     }))

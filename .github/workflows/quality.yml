@@ -8,7 +8,8 @@ permissions:
 
 jobs:
   core:
-    runs-on: ubuntu-latest
+    # Playwright 1.57 does not support Ubuntu 26.04 (ubuntu-latest moved).
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       SHARP_IGNORE_GLOBAL_LIBVIPS: '1'
@@ -52,3 +53,39 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run test:regression
+
+  native-smoke:
+    # Real renderer -> preload -> IPC -> bundled FFmpeg on every PR/main CI.
+    # Build an unpacked application, not a DMG or signed distribution.
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      SHARP_IGNORE_GLOBAL_LIBVIPS: '1'
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      PLAYWRIGHT_HTML_OPEN: never
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - run: npm run sync:version
+      - run: npm run prepare:media-binaries
+      - run: npx vite build
+      - name: Build unpacked macOS candidate
+        run: npx electron-builder --mac --dir --arm64 --publish never
+      - name: Exercise real media workflows
+        run: npm run test:native
+      - name: Upload native smoke diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-smoke-report
+          path: |
+            playwright-native-report/
+            test-results-native/
+          retention-days: 14
+          if-no-files-found: ignore

@@ -44,3 +44,14 @@ test('preload keeps unrestricted IPC invocation outside the renderer API', () =>
   assert.equal(api.ipcRenderer, undefined)
   assert.equal(api.invoke, undefined)
 })
+
+test('trim IPC exposes only the expected range and input path', async () => {
+  const f = bridge()
+  const inputPath = path.join(osTempRoot(), 'clip.mp4')
+  await f.api.getTrimDuration(inputPath)
+  await f.api.trimVideo({ inputPath, start: 1.25, end: 2.75 })
+  assert.deepEqual(f.calls, [
+    ['video:trim-duration', inputPath],
+    ['video:trim', { inputPath, start: 1.25, end: 2.75 }]
+  ])
+})

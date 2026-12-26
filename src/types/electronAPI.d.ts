@@ -18,10 +18,13 @@ declare global {
       // Video / Audio
       getVideoDuration: (videoPath: string) => Promise<number>
       getAudioDuration: (audioPath: string) => Promise<number>
+      getTrimDuration: (inputPath: string) => Promise<number>
+      trimVideo: (data: { inputPath: string; start: number; end: number }) => Promise<string>
       processVideo: (data: { inputPath: string; iterations: number }) => Promise<string>
       createFromImage: (data: {
         imagePath: string
         audioPath: string | string[]
+        targetDurationSeconds?: number
         enablePadding?: boolean
         paddingDuration?: number
         enableFadeOut?: boolean

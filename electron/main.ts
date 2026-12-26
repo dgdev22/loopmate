@@ -19,6 +19,9 @@ import {
 } from './utils/security.js'
 import { AppError, ErrorCode, serializeErrorForIPC } from './utils/errorCodes.js'
 import { initializeFfmpeg } from './utils/ffmpeg/config.js'
+import { getTrimDuration, trimVideo } from './utils/ffmpeg/trimProcessor.js'
+import { createLongPlaylist } from './utils/ffmpeg/longPlaylist.js'
+import { writeBlackStill } from './utils/ffmpeg/stillImage.js'
 import {
   validateAudioFile,
   cleanupTempFiles,
@@ -208,6 +211,8 @@ const store = new Store<StoreSchema>({
 
 let splashWindow: BrowserWindow | null = null
 let currentFfmpegCommand: ReturnType<typeof ffmpeg> | null = null
+let activeTrimController: AbortController | null = null
+let activePlaylistController: AbortController | null = null
 
 const SUPPORTED_LANGUAGES = ['en', 'ko', 'ja', 'zh', 'es', 'fr', 'de', 'pt', 'ru', 'hi', 'ar', 'id', 'vi', 'th', 'it'] as const
 
@@ -424,6 +429,8 @@ function createWindow() {
 
   // Register window event handlers
   win.on('closed', () => {
+    activeTrimController?.abort()
+    activePlaylistController?.abort()
     // Cleanup FFmpeg process when window closes
     if (currentFfmpegCommand) {
       try {
@@ -506,6 +513,8 @@ if (Notification.isSupported()) {
 
 ipcMain.handle('job:cancel', async () => {
   try {
+    activeTrimController?.abort()
+    activePlaylistController?.abort()
     if (currentFfmpegCommand) {
       try {
         currentFfmpegCommand.kill('SIGKILL')
@@ -999,6 +1008,38 @@ try {
 }
 })
 
+// Fixed, validated IPC surface for trimming. The renderer never supplies FFmpeg arguments.
+ipcMain.handle('video:trim-duration', async (_event, inputPath: string) => {
+  const extensions = store.get('settings.fileExtensions.video', DEFAULT_VIDEO_EXTENSIONS) as string[]
+  try {
+    return await getTrimDuration(validateVideoFilePath(inputPath, extensions))
+  } catch (error) {
+    log.error('Trim duration error:', error)
+    throw new Error('Could not read video duration')
+  }
+})
+
+ipcMain.handle('video:trim', async (_event, { inputPath, start, end }: { inputPath: string; start: number; end: number }) => {
+  if (activeTrimController) throw new Error('A trim job is already running')
+  const controller = new AbortController()
+  activeTrimController = controller
+  resetProgress()
+  try {
+    const extensions = store.get('settings.fileExtensions.video', DEFAULT_VIDEO_EXTENSIONS) as string[]
+    const file = validateVideoFilePath(inputPath, extensions)
+    return await trimVideo(file, start, end, {
+      signal: controller.signal,
+      onProgress: sendProgress,
+      onCommand: command => { currentFfmpegCommand = command }
+    })
+  } catch (error) {
+    log.error('Video trim error:', error)
+    throw new Error('Could not trim video. Check the selected file and time range.')
+  } finally {
+    activeTrimController = null
+  }
+})
+
 ipcMain.handle('video:process', async (_event, { inputPath, iterations }) => {
   if (!win) return;
   
@@ -1051,8 +1092,37 @@ ipcMain.handle('video:create-from-image', async (_event, {
   enablePadding = false,
   paddingDuration = 3,
   enableFadeOut = true,
-  fadeOutDuration = 2
+  fadeOutDuration = 2,
+  targetDurationSeconds
 }) => {
+  if (targetDurationSeconds !== undefined) {
+    if (activePlaylistController) throw new Error('A playlist export is already running')
+    const controller = new AbortController()
+    activePlaylistController = controller
+    resetProgress()
+    try {
+      const inputs = Array.isArray(audioPath) ? audioPath : [audioPath]
+      const audioExtensions = store.get('settings.fileExtensions.audio', DEFAULT_AUDIO_EXTENSIONS) as string[]
+      const audioPaths = validateFilePaths(inputs, new Set(audioExtensions))
+      const imageExtensions = store.get('settings.fileExtensions.image', DEFAULT_IMAGE_EXTENSIONS) as string[]
+      const validatedImage = imagePath ? validateImageFilePath(imagePath, new Set(imageExtensions)) : undefined
+      const audioConfig = getAudioQualityConfig()
+      return JSON.stringify(await createLongPlaylist({
+        audioPaths, imagePath: validatedImage, targetSeconds: targetDurationSeconds,
+        paddingSeconds: enablePadding ? paddingDuration : 0, fadeSeconds: enableFadeOut ? fadeOutDuration : 0,
+        bitrate: audioConfig.bitrate, sampleRate: audioConfig.sampleRate,
+        width: store.get('settings.video.width', DEFAULT_VIDEO_WIDTH) as number,
+        height: store.get('settings.video.height', DEFAULT_VIDEO_HEIGHT) as number,
+        signal: controller.signal, onProgress: sendProgress,
+        onCommand: command => { currentFfmpegCommand = command }
+      }))
+    } catch (error) {
+      log.error('Long playlist export failed:', error)
+      throw new Error('Could not create the timed playlist. Check the audio files, duration and available disk space.')
+    } finally {
+      activePlaylistController = null
+    }
+  }
   let jobTempDir: string | undefined
   let tempMergedAudio: string | undefined = undefined
   const tempFadedFiles: string[] = [] // Temporary files (image/segment/merge etc.)
@@ -1333,12 +1403,16 @@ if (audioPaths.length > 1) {
         const tempBlackSegmentPath = path.join(workDir, `temp_black_segment_${Date.now()}.mp4`)
         tempFadedFiles.push(tempBlackSegmentPath) // Will be cleaned up later
         
+        const blackStill = path.join(workDir, 'black.ppm')
+        tempFadedFiles.push(blackStill)
+        writeBlackStill(blackStill)
         await new Promise<void>((resolveBlack, rejectBlack) => {
-          ffmpeg()
-            .input(`color=c=black:s=${videoWidth}x${videoHeight}:r=1`)
-          .inputFormat('lavfi')
+          ffmpeg(blackStill)
+            .inputOptions(['-loop 1'])
+            .videoFilters(`scale=${videoWidth}:${videoHeight},setsar=1`)
             .outputOptions([
               '-t', '1',              // 1 second duration
+              '-r', '1',
               '-c:v', 'libx264',      // Encode once
               '-preset', 'ultrafast', // Fast encoding
               '-pix_fmt', 'yuv420p',

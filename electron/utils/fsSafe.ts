@@ -73,3 +73,15 @@ export async function safeRm(targetPath: string, options: SafeRmOptions = {}): P
 
 
 
+
+/** Publish a finished staged file without overwriting an existing destination. */
+export async function publishNewFile(source: string, destination: string): Promise<void> {
+  try {
+    await fs.promises.link(source, destination)
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code
+    // Some filesystems (e.g. exFAT) do not support hard links.
+    if (!['EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS', 'EXDEV'].includes(code || '')) throw error
+    await fs.promises.copyFile(source, destination, fs.constants.COPYFILE_EXCL)
+  }
+}

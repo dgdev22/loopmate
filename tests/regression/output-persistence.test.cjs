@@ -4,7 +4,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 const vm = require('node:vm')
-const { loadFunctions, loadHandler } = require('./helpers.cjs')
+const { loadModule, loadFunctions, loadHandler } = require('./helpers.cjs')
 
 function createFixture(t, { segmented = false, failEncoding = false, failMerge = false } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'loopmate-regression-'))
@@ -56,7 +56,7 @@ function createFixture(t, { segmented = false, failEncoding = false, failMerge =
     }
   }
   const context = vm.createContext({
-    fs, path, ffmpeg, log, queueMicrotask, Error,
+    fs, path, ffmpeg, log, queueMicrotask, Error, writeBlackStill: loadModule('electron/utils/ffmpeg/stillImage.ts').writeBlackStill,
     require: name => {
       if (name === './utils/ffmpeg/playlistOptimizer.js') return optimizer
       throw new Error(`Unexpected module: ${name}`)

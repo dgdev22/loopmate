@@ -300,5 +300,40 @@
   },
   "history": {
     "duration": "Thời gian"
+  },
+  "trim": {
+    "title": "Cắt video",
+    "description": "Chỉ giữ lại đoạn video bạn muốn.",
+    "select": "Chọn video",
+    "originalDuration": "Thời lượng gốc",
+    "start": "Bắt đầu (giây)",
+    "end": "Kết thúc (giây)",
+    "resultDuration": "Thời lượng mới",
+    "reset": "Đặt lại khoảng",
+    "invalidRange": "Chọn thời điểm bắt đầu và kết thúc trong video, kết thúc phải sau bắt đầu.",
+    "readError": "Không thể đọc video này. Hãy chọn tệp khác.",
+    "saveNote": "Lưu MP4 mới cạnh tệp gốc, không thay đổi tệp gốc.",
+    "secondsValue": "{{value}} giây",
+    "moveUp": "Di chuyển lên",
+    "moveDown": "Di chuyển xuống"
+  },
+  "playlist": {
+    "musicVideo": "Video nhạc",
+    "videoTools": "Công cụ video",
+    "toolsDescription": "Chỉnh sửa video đơn giản mà không cần dòng thời gian.",
+    "tracks": "Danh sách nhạc (theo thứ tự)",
+    "cover": "Ảnh bìa (tùy chọn)",
+    "length": "Thời lượng phát",
+    "source": "Tổng thời lượng bài hát",
+    "original": "Gốc",
+    "hours": "{{count}} giờ",
+    "custom": "Tùy chỉnh",
+    "customMinutes": "Phút",
+    "invalidLength": "Nhập thời lượng từ 1 giây đến 12 giờ.",
+    "outputLength": "Thời lượng đầu ra",
+    "repeatNote": "Các bài hát lặp theo thứ tự đến thời lượng đã chọn. Bài cuối có thể bị cắt ngắn.",
+    "cycles": "Số vòng phát: {{count}}",
+    "trackLimit": "Chọn tối đa 100 bài cho danh sách phát có thời lượng cố định.",
+    "description": "Kết hợp nhạc với ảnh bìa hoặc nền đen thành MP4 16:9 để tải lên."
   }
 }

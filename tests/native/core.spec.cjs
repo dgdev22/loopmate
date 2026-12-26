@@ -2,7 +2,7 @@ const { test: base, expect, _electron } = require('@playwright/test')
 const fs = require('node:fs')
 const path = require('node:path')
 const os = require('node:os')
-const { createFixtures, verifyVideo } = require('../support/media.cjs')
+const { createFixtures, verifyVideo, verifyColor } = require('../support/media.cjs')
 const { version } = require('../../package.json')
 const en = require('../../src/locales/en.json')
 
@@ -142,7 +142,7 @@ function assertClean(candidate) {
 test('packaged UI: playlist, queue, saved path, history and restart', async ({ candidate }) => {
   const { page, fixtures: f, directory, app } = candidate
   const original = fs.readFileSync(f.audio)
-  await choose(candidate, en.labels.selectImage, [f.cover])
+  await choose(candidate, en.playlist.cover, [f.cover])
   await choose(candidate, en.buttons.addMusic, [f.audio, f.audio2])
   await page.getByRole('button', { name: en.buttons.addToQueueWithMusic.replace('{{count}}', '2'), exact: true }).click()
   const output = path.join(candidate.input, 'track one.mp4')
@@ -187,14 +187,21 @@ test('packaged UI: video loop repeats the requested number of times', async ({ c
   check(candidate, output, 9)
 })
 
-test('packaged UI: concatenate matching clips', async ({ candidate }) => {
+test('packaged UI: reorder and concatenate matching clips', async ({ candidate }) => {
   const { page, fixtures: f } = candidate
+  await page.getByTestId('menu-tools').click()
   await page.getByTestId('menu-concat').click()
   await choose(candidate, en.buttons.addVideo, [f.video, f.video2])
+  const clips = page.getByTestId('concat-clip')
+  await expect(clips.first().getByRole('button', { name: en.trim.moveUp })).toBeDisabled()
+  await clips.last().getByRole('button', { name: en.trim.moveUp }).click()
+  await expect(clips.first()).toContainText('clip two.mp4')
   await page.getByRole('button', { name: en.buttons.addToQueueWithVideos.replace('{{count}}', '2'), exact: true }).click()
-  const output = path.join(candidate.input, 'clip one_merged.mp4')
+  const output = path.join(candidate.input, 'clip two_merged.mp4')
   await expect(page.getByTitle(output, { exact: true })).toBeVisible({ timeout: 90_000 })
   check(candidate, output, 6)
+  verifyColor(output, candidate.encoder, 0.5, 'green')
+  verifyColor(output, candidate.encoder, 3.5, 'red')
   assertClean(candidate)
 })
 
@@ -255,4 +262,77 @@ test('packaged IPC: short audio playlist with fade and padding', async ({ candid
   expect(result.timestamps).toContain('00:00 - track one')
   expect(result.timestamps).toContain('track two')
   assertClean(candidate)
+})
+
+
+test('packaged UI: trim a selected non-keyframe range and show the saved result', async ({ candidate }) => {
+  const { page, fixtures: f } = candidate
+  const original = fs.readFileSync(f.sequence)
+  await page.getByTestId('menu-tools').click()
+  await page.getByTestId('menu-trim').click()
+  const submit = page.getByTestId('trim-submit')
+  await expect(submit).toBeDisabled()
+  await choose(candidate, en.trim.select, [f.sequence])
+  await expect(page.getByTestId('trim-end')).toHaveValue('3')
+  await page.getByTestId('trim-start').fill('1.25')
+  await page.getByTestId('trim-end').fill('1')
+  await expect(submit).toBeDisabled()
+  await page.getByTestId('trim-end').fill('2.75')
+  await expect(page.getByTestId('trim-result-duration')).toContainText('1.5')
+  await submit.click()
+  const output = path.join(candidate.input, 'color sequence_trimmed.mp4')
+  await expect(page.getByTitle(output, { exact: true })).toBeVisible({ timeout: 90_000 })
+  check(candidate, output, 1.5, 0.15)
+  verifyColor(output, candidate.encoder, 0.15, 'green')
+  verifyColor(output, candidate.encoder, 1.15, 'blue')
+  expect(fs.readFileSync(f.sequence)).toEqual(original)
+  await expect.poll(() => page.evaluate(async file => {
+    const { queue } = await window.electronAPI.getQueue()
+    return queue.some(job => job.type === 'video-trim' && job.status === 'completed' &&
+      job.params.trimStart === 1.25 && job.params.trimEnd === 2.75 && job.result === file)
+  }, output)).toBe(true)
+  await page.getByRole('button', { name: 'History tab', exact: true }).click()
+  await expect(page.getByTitle(output, { exact: true })).toBeVisible()
+  expect(fs.readdirSync(candidate.input).filter(file => file.startsWith('.loopmate-trim-'))).toEqual([])
+})
+
+test('packaged IPC: rejects invalid trim range and saves a video with no audio stream', async ({ candidate }) => {
+  const { page, fixtures: f } = candidate
+  const before = fs.readdirSync(candidate.input).sort()
+  await expect(page.evaluate(inputPath => window.electronAPI.trimVideo({
+    inputPath, start: 2, end: 1
+  }), f.silent)).rejects.toThrow()
+  expect(fs.readdirSync(candidate.input).sort()).toEqual(before)
+  const output = await page.evaluate(inputPath => window.electronAPI.trimVideo({
+    inputPath, start: 1.25, end: 2.75
+  }), f.silent)
+  expect(path.dirname(output)).toBe(candidate.input)
+  verifyVideo(output, candidate.encoder, candidate.probe, 1.5, 0.15, false)
+  verifyColor(output, candidate.encoder, 0.15, 'green')
+  verifyColor(output, candidate.encoder, 1.15, 'blue')
+  expect(fs.readdirSync(candidate.input).filter(file => file.startsWith('.loopmate-trim-'))).toEqual([])
+})
+
+test('packaged UI: choose a 10-hour preset, then export a short exact-duration repeated playlist', async ({ candidate }) => {
+  const { page, fixtures: f } = candidate
+  const original = fs.readFileSync(f.audio)
+  await choose(candidate, en.buttons.addMusic, [f.audio, f.audio2])
+  await expect(page.getByTestId('playlist-source-duration')).not.toContainText(en.common.loading)
+  await page.getByTestId('playlist-length-10h').click()
+  await expect(page.getByTestId('playlist-output-duration')).toHaveText('10:00:00')
+  await page.getByTestId('playlist-length-custom').click()
+  await page.getByTestId('playlist-custom-minutes').fill('0.15')
+  await expect(page.getByTestId('playlist-output-duration')).toHaveText('00:09')
+  await page.getByTestId('playlist-submit').click()
+  const output = path.join(candidate.input, 'track one_playlist_9s.mp4')
+  await expect(page.getByTitle(output, { exact: true })).toBeVisible({ timeout: 90_000 })
+  check(candidate, output, 9, 0.15)
+  expect(fs.readFileSync(f.audio)).toEqual(original)
+  await expect.poll(() => page.evaluate(async file => {
+    const { queue } = await window.electronAPI.getQueue()
+    return queue.some(job => job.status === 'completed' && job.params.targetDurationSeconds === 9 && job.result === file)
+  }, output)).toBe(true)
+  await page.getByRole('button', { name: 'History tab', exact: true }).click()
+  await expect(page.getByTitle(output, { exact: true })).toBeVisible()
+  expect(fs.readdirSync(candidate.input).filter(file => file.startsWith('.loopmate-playlist-'))).toEqual([])
 })

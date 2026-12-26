@@ -267,6 +267,7 @@ export function useJobQueue(
           result = await window.electronAPI.createFromImage({
             imagePath: nextJob.params.imagePath || '',
             audioPath: nextJob.params.audioPath!,
+            targetDurationSeconds: nextJob.params.targetDurationSeconds,
             enablePadding: nextJob.params.enablePadding ?? false,
             paddingDuration: nextJob.params.paddingDuration ?? 3,
             enableFadeOut: nextJob.params.enableFadeOut ?? true,
@@ -282,6 +283,11 @@ export function useJobQueue(
             inputPath: nextJob.params.videoPath as string,
             iterations: nextJob.params.iterations!
           })
+          break
+
+        case 'video-trim':
+          if (!window.electronAPI?.trimVideo) throw new Error('trimVideo API not available')
+          result = await window.electronAPI.trimVideo({ inputPath: nextJob.params.videoPath as string, start: nextJob.params.trimStart!, end: nextJob.params.trimEnd! })
           break
 
         case 'video-concat':

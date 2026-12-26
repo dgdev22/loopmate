@@ -300,5 +300,40 @@
   },
   "history": {
     "duration": "Durata"
+  },
+  "trim": {
+    "title": "Taglia video",
+    "description": "Conserva solo la parte di video che desideri.",
+    "select": "Seleziona video",
+    "originalDuration": "Durata originale",
+    "start": "Inizio (secondi)",
+    "end": "Fine (secondi)",
+    "resultDuration": "Nuova durata",
+    "reset": "Reimposta intervallo",
+    "invalidRange": "Scegli inizio e fine entro la durata del video, con la fine dopo l’inizio.",
+    "readError": "Impossibile leggere questo video. Scegli un altro file.",
+    "saveNote": "Salva un nuovo MP4 accanto all’originale, senza modificarlo.",
+    "secondsValue": "{{value}} s",
+    "moveUp": "Sposta su",
+    "moveDown": "Sposta giù"
+  },
+  "playlist": {
+    "musicVideo": "Video musicale",
+    "videoTools": "Strumenti video",
+    "toolsDescription": "Modifica i video facilmente, senza timeline.",
+    "tracks": "Playlist musicale (in ordine)",
+    "cover": "Immagine di copertina (facoltativa)",
+    "length": "Durata di riproduzione",
+    "source": "Durata totale dei brani",
+    "original": "Originale",
+    "hours": "{{count}} h",
+    "custom": "Personalizzata",
+    "customMinutes": "Minuti",
+    "invalidLength": "Inserisci una durata da 1 secondo a 12 ore.",
+    "outputLength": "Durata di output",
+    "repeatNote": "I brani si ripetono in ordine fino alla durata scelta. L’ultimo può essere interrotto.",
+    "cycles": "Cicli della playlist: {{count}}",
+    "trackLimit": "Seleziona fino a 100 brani per una playlist a durata fissa.",
+    "description": "Combina musica e copertina o sfondo nero in un MP4 16:9 pronto per il caricamento."
   }
 }

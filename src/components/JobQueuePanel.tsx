@@ -49,6 +49,7 @@ const getJobTypeStyles = (type: Job['type']) => {
       container: 'bg-blue-950/50 border border-blue-500/30',
       icon: 'text-blue-400'
     },
+    'video-trim': { container: 'bg-cyan-950/50 border border-cyan-500/30', icon: 'text-cyan-400' },
     'video-concat': {
       container: 'bg-purple-950/50 border border-purple-500/30',
       icon: 'text-purple-400'
@@ -121,6 +122,10 @@ function JobDetails({ job, t }: { job: Job; t: TFunction }) {
 
     if (job.type === 'video-loop' && job.params.iterations) {
       return `${job.params.iterations} ${t('common.iterations')}`
+    }
+
+    if (job.type === 'video-trim' && job.params.trimStart !== undefined && job.params.trimEnd !== undefined) {
+      return `${t('trim.secondsValue', { value: job.params.trimStart })} – ${t('trim.secondsValue', { value: job.params.trimEnd })}`
     }
 
     if (job.type === 'video-concat' && job.params.videoPath) {

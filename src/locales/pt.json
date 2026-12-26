@@ -300,5 +300,40 @@
   },
   "history": {
     "duration": "Duração"
+  },
+  "trim": {
+    "title": "Cortar vídeo",
+    "description": "Mantenha apenas o trecho desejado do vídeo.",
+    "select": "Selecionar vídeo",
+    "originalDuration": "Duração original",
+    "start": "Início (segundos)",
+    "end": "Fim (segundos)",
+    "resultDuration": "Nova duração",
+    "reset": "Redefinir intervalo",
+    "invalidRange": "Escolha o início e o fim dentro do vídeo, com o fim após o início.",
+    "readError": "Não foi possível ler este vídeo. Escolha outro arquivo.",
+    "saveNote": "Salva um novo MP4 junto ao original, sem alterá-lo.",
+    "secondsValue": "{{value}} s",
+    "moveUp": "Mover para cima",
+    "moveDown": "Mover para baixo"
+  },
+  "playlist": {
+    "musicVideo": "Vídeo musical",
+    "videoTools": "Ferramentas de vídeo",
+    "toolsDescription": "Edite vídeos de forma simples, sem linha do tempo.",
+    "tracks": "Playlist musical (em ordem)",
+    "cover": "Imagem de capa (opcional)",
+    "length": "Duração da reprodução",
+    "source": "Duração das faixas",
+    "original": "Original",
+    "hours": "{{count}} h",
+    "custom": "Personalizada",
+    "customMinutes": "Minutos",
+    "invalidLength": "Digite uma duração entre 1 segundo e 12 horas.",
+    "outputLength": "Duração de saída",
+    "repeatNote": "As faixas se repetem em ordem até atingir a duração escolhida. A última pode ser interrompida.",
+    "cycles": "Ciclos da playlist: {{count}}",
+    "trackLimit": "Selecione até 100 faixas para uma playlist com duração definida.",
+    "description": "Combine música e capa ou fundo preto em um MP4 16:9 pronto para enviar."
   }
 }

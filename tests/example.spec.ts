@@ -29,12 +29,13 @@ test.describe('Electron App E2E Tests', () => {
     // Check main tab menu
     const imageMusicTab = page.locator('[data-testid="menu-image-music"]');
     const loopTab = page.locator('[data-testid="menu-loop"]');
-    const concatTab = page.locator('[data-testid="menu-concat"]');
+    const toolsTab = page.locator('[data-testid="menu-tools"]');
     const settingsTab = page.locator('[data-testid="menu-settings"]');
     
     await expect(imageMusicTab).toBeVisible();
     await expect(loopTab).toBeVisible();
-    await expect(concatTab).toBeVisible();
+    await expect(toolsTab).toBeVisible();
+    await expect(page.getByTestId('menu-trim')).toHaveCount(0);
     await expect(settingsTab).toBeVisible();
     
     // "Image + Music" tab should be selected by default
@@ -87,7 +88,7 @@ test.describe('Electron App E2E Tests', () => {
     const tabs = [
       { menuTestId: 'menu-image-music', contentTestId: 'tab-image-music' },
       { menuTestId: 'menu-loop', contentTestId: 'tab-loop' },
-      { menuTestId: 'menu-concat', contentTestId: 'tab-concat' },
+      { menuTestId: 'menu-tools', contentTestId: 'tab-tools' },
       { menuTestId: 'menu-settings', contentTestId: 'tab-settings' },
     ];
 
@@ -98,6 +99,13 @@ test.describe('Electron App E2E Tests', () => {
       // Check if unique content for each tab is displayed
       await expect(page.locator(`[data-testid="${tab.contentTestId}"]`)).toBeVisible({ timeout: 5000 });
     }
+    await page.getByTestId('menu-tools').click();
+    await page.getByTestId('menu-concat').click();
+    await expect(page.getByTestId('tab-concat')).toBeVisible();
+    await page.getByTestId('back-to-tools').click();
+    await expect(page.getByTestId('tab-tools')).toBeVisible();
+    await page.getByTestId('menu-trim').click();
+    await expect(page.getByTestId('tab-trim')).toBeVisible();
   });
 });
 
