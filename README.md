@@ -1,7 +1,7 @@
 # LoopMate
 
-> **Create High-Quality Loop Videos for AI Music (Suno, Udio, etc.) in SECONDS.**
-> *Stop waiting for rendering. Start creating.*
+> **Create music videos and hours-long playlists from your own music — no video-editing experience needed.**
+> For AI music creators, YouTube channels, and background-music collections.
 
 <div style="text-align: center;">
   <img src="./assets/pic1.gif" alt="LoopMate Demo 1" style="width: 100%;">
@@ -19,7 +19,7 @@
   <img src="https://img.shields.io/badge/version-1.0.0-green.svg?style=for-the-badge" alt="Version">
 </p>
 
-**LoopMate** is a lightning-fast desktop app that transforms AI music files into high-quality loop videos. Whether you need a 3-minute track or a 10-hour seamless loop, LoopMate delivers results in seconds, not minutes.
+**LoopMate** is a desktop app for creating upload-ready music videos and long playlists. Add your tracks, arrange them in order, choose original length or a target such as 1, 3, or 10 hours, and optionally add a cover image. LoopMate repeats the playlist to the selected length and provides timestamp text. Simple video tools are grouped separately.
 
 **🌐 Languages:** English | 한국어 (아래로 스크롤) | Supported Languages (아래로 스크롤)
 
@@ -46,11 +46,14 @@
 
 ## ✨ Key Features
 
-### 🎯 3 Core Functions
+### 🎯 Core Functions
+
+- **Long music playlists**: Choose original length, 1 hour, 3 hours, 10 hours, or a custom duration up to 12 hours. The playlist repeats in order and the final track may be cut at the selected end time. The background video is encoded once; audio is encoded for the complete output.
 
 1. 🎬 **Image + Music → Video**: Convert an image and audio into a 16:9 YouTube video. **Avg. Time: 3s** ⚡
 2. 🔁 **Infinite Loop**: Extend any short video to 1 hour, 10 hours, or more with seamless transitions.
-3. 📹 **Smart Concat**: Merge multiple videos with automatic audio normalization and fade effects.
+3. 📹 **Smart Concat**: Merge multiple videos, reorder clips with arrow buttons or drag and drop, and optionally add fades.
+4. ✂️ **Trim Video**: Select start and end times using sliders or precise seconds, then save the range as a new MP4 without changing the original.
 
 ### 🎥 YouTube Timestamps
 LoopMate automatically generates chapter timestamps when you merge multiple songs
@@ -120,16 +123,17 @@ LoopMate is built for the global creator community. We currently support:
 
 # LoopMate (한국어 Korean)
 
-> **Suno AI, Udio 등 AI 음악 크리에이터를 위한 초고속 무한 루프 비디오 생성기**
+> **AI 음악 크리에이터를 위한 장시간 음악 영상 제작 도구 — 영상 편집 경험 없이도 쉽게**
 
-**LoopMate**는 AI 음악 파일을 단 몇 초 만에 고품질 유튜브 영상으로 변환해 주는 데스크톱 앱입니다. 1시간 이상의 장시간 루프 영상도 인코딩 기다림 없이 즉시 생성하세요.
+**LoopMate**는 직접 만든 음악을 유튜브 등 업로드용 영상이나 장시간 배경음악 플레이리스트로 만드는 데스크톱 앱입니다. 곡의 순서를 정하고 1시간·3시간·10시간 또는 사용자 지정 길이(최대 12시간)를 선택하면 지정 시간까지 반복 재생되는 MP4가 생성됩니다. 커버 이미지는 선택 사항이며 일반 영상 편집은 별도 도구에서 이용할 수 있습니다.
 
 ## ✨ 핵심 기능
 
 1. 🎬 **이미지 + 음악 결합**: 이미지 한 장과 오디오를 합쳐 유튜브용 16:9 영상 생성 (**평균 3초 소요** ⚡)
 2. 🔁 **무한 루프 생성**: 짧은 영상을 1시간, 10시간 등 원하는 길이로 끊김 없이 반복 확장
-3. 📹 **비디오 병합 (Concat)**: 여러 영상을 하나로 합치고 볼륨 정규화 및 페이드 효과 적용
-4. 🎯 **유튜브 타임스탬프 자동 생성**: 여러 곡을 합치면 유튜브 설명란에 바로 붙여넣을 수 있는 타임스탬프가 자동으로 생성됩니다.
+3. 📹 **비디오 병합 (Concat)**: 위·아래 버튼 또는 드래그로 영상 순서를 정한 뒤 하나로 합치기. 필요하면 페이드 효과 적용.
+4. ✂️ **영상 자르기**: 슬라이더 또는 초 단위 숫자로 시작·끝을 지정하고 원본을 유지한 채 새 MP4로 저장.
+5. 🎯 **유튜브 타임스탬프 자동 생성**: 여러 곡을 합치면 유튜브 설명란에 바로 붙여넣을 수 있는 타임스탬프가 자동으로 생성됩니다.
 
 ### 📺 실제 사용 영상
 6개 곡으로 플레이리스트를 단 19초만에 만드는 모습을 확인하세요:

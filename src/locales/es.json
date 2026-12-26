@@ -52,7 +52,9 @@
     "addToQueueWithMusic": "Agregar a la cola ({{count}} pistas)",
     "addToQueueWithVideos": "Agregar a la cola ({{count}} videos)",
     "addToQueueNeedsVideo": "Agregar a la cola (Se requiere seleccionar video)",
-    "needsAtLeast2Videos": "Se necesitan al menos 2 videos"
+    "needsAtLeast2Videos": "Se necesitan al menos 2 videos",
+    "showInFolder": "Mostrar en la carpeta",
+    "openFile": "Abrir archivo"
   },
   "labels": {
     "selectImage": "1. Seleccionar Imagen (Opcional)",
@@ -238,7 +240,10 @@
     "tip2": "Intente reiniciar la aplicación",
     "tip3": "Asegúrese de que la ruta del archivo contenga solo caracteres en inglés (opcional)",
     "label": "Error:",
-    "imageLoadFailed": "Error al cargar la imagen"
+    "imageLoadFailed": "Error al cargar la imagen",
+    "outputFileMissing": "No se encontró el archivo. Puede que se haya movido o eliminado.",
+    "openFileFailed": "No se pudo abrir el archivo. Inténtalo de nuevo.",
+    "revealFileFailed": "No se pudo mostrar el archivo en su carpeta. Inténtalo de nuevo."
   },
   "errorBoundary": {
     "title": "Algo salió mal",
@@ -289,5 +294,40 @@
   },
   "history": {
     "duration": "Duración"
+  },
+  "trim": {
+    "title": "Recortar vídeo",
+    "description": "Conserva solo la parte del vídeo que deseas.",
+    "select": "Seleccionar vídeo",
+    "originalDuration": "Duración original",
+    "start": "Inicio (segundos)",
+    "end": "Fin (segundos)",
+    "resultDuration": "Nueva duración",
+    "reset": "Restablecer intervalo",
+    "invalidRange": "Elige un inicio y un fin dentro del vídeo, con el fin después del inicio.",
+    "readError": "No se pudo leer este vídeo. Elige otro archivo.",
+    "saveNote": "Guarda un nuevo MP4 junto al original, sin modificarlo.",
+    "secondsValue": "{{value}} s",
+    "moveUp": "Subir",
+    "moveDown": "Bajar"
+  },
+  "playlist": {
+    "musicVideo": "Vídeo musical",
+    "videoTools": "Herramientas de vídeo",
+    "toolsDescription": "Edita vídeos de forma sencilla, sin línea de tiempo.",
+    "tracks": "Lista de música (en orden)",
+    "cover": "Imagen de portada (opcional)",
+    "length": "Duración de reproducción",
+    "source": "Duración de las pistas",
+    "original": "Original",
+    "hours": "{{count}} h",
+    "custom": "Personalizada",
+    "customMinutes": "Minutos",
+    "invalidLength": "Introduce una duración entre 1 segundo y 12 horas.",
+    "outputLength": "Duración de salida",
+    "repeatNote": "Las pistas se repiten en orden hasta alcanzar la duración elegida. La última puede quedar cortada.",
+    "cycles": "Ciclos de la lista: {{count}}",
+    "trackLimit": "Selecciona hasta 100 pistas para una lista con duración fija.",
+    "description": "Combina música y una portada o fondo negro en un MP4 16:9 listo para subir."
   }
 }

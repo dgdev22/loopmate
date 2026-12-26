@@ -52,7 +52,9 @@
     "addToQueueWithMusic": "Zur Warteschlange hinzufügen ({{count}} Titel)",
     "addToQueueWithVideos": "Zur Warteschlange hinzufügen ({{count}} Videos)",
     "addToQueueNeedsVideo": "Zur Warteschlange hinzufügen (Video auswählen erforderlich)",
-    "needsAtLeast2Videos": "Mindestens 2 Videos erforderlich"
+    "needsAtLeast2Videos": "Mindestens 2 Videos erforderlich",
+    "showInFolder": "Im Ordner anzeigen",
+    "openFile": "Datei öffnen"
   },
   "labels": {
     "selectImage": "1. Bild auswählen (Optional)",
@@ -244,7 +246,10 @@
     "tip2": "Versuchen Sie, die App neu zu starten",
     "tip3": "Stellen Sie sicher, dass der Dateipfad nur englische Zeichen enthält (optional)",
     "label": "Fehler:",
-    "imageLoadFailed": "Bild konnte nicht geladen werden"
+    "imageLoadFailed": "Bild konnte nicht geladen werden",
+    "outputFileMissing": "Die Datei wurde nicht gefunden. Sie wurde möglicherweise verschoben oder gelöscht.",
+    "openFileFailed": "Die Datei konnte nicht geöffnet werden. Bitte erneut versuchen.",
+    "revealFileFailed": "Die Datei konnte nicht im Ordner angezeigt werden. Bitte erneut versuchen."
   },
   "errorBoundary": {
     "title": "Etwas ist schief gelaufen",
@@ -295,5 +300,40 @@
   },
   "history": {
     "duration": "Dauer"
+  },
+  "trim": {
+    "title": "Video zuschneiden",
+    "description": "Behalte nur den gewünschten Teil des Videos.",
+    "select": "Video auswählen",
+    "originalDuration": "Originallänge",
+    "start": "Start (Sekunden)",
+    "end": "Ende (Sekunden)",
+    "resultDuration": "Neue Länge",
+    "reset": "Bereich zurücksetzen",
+    "invalidRange": "Wähle Start und Ende innerhalb des Videos. Das Ende muss nach dem Start liegen.",
+    "readError": "Dieses Video konnte nicht gelesen werden. Wähle eine andere Datei.",
+    "saveNote": "Speichert eine neue MP4 neben dem Original. Das Original bleibt unverändert.",
+    "secondsValue": "{{value}} s",
+    "moveUp": "Nach oben",
+    "moveDown": "Nach unten"
+  },
+  "playlist": {
+    "musicVideo": "Musikvideo",
+    "videoTools": "Videowerkzeuge",
+    "toolsDescription": "Einfache Videobearbeitung ohne Timeline.",
+    "tracks": "Musik-Playlist (Reihenfolge)",
+    "cover": "Titelbild (optional)",
+    "length": "Wiedergabedauer",
+    "source": "Gesamtdauer der Titel",
+    "original": "Original",
+    "hours": "{{count}} Std.",
+    "custom": "Benutzerdefiniert",
+    "customMinutes": "Minuten",
+    "invalidLength": "Gib eine Dauer zwischen 1 Sekunde und 12 Stunden ein.",
+    "outputLength": "Ausgabedauer",
+    "repeatNote": "Die Titel werden bis zur gewählten Dauer der Reihe nach wiederholt. Der letzte Titel kann gekürzt werden.",
+    "cycles": "Playlist-Durchläufe: {{count}}",
+    "trackLimit": "Wähle bis zu 100 Titel für eine Playlist mit fester Dauer.",
+    "description": "Erstelle eine 16:9-MP4 aus Musik und Titelbild oder schwarzem Hintergrund zum Hochladen."
   }
 }

@@ -1,67 +1,57 @@
 import { describe, it, expect, beforeEach, jest } from '@jest/globals'
+import fs from 'node:fs'
+import path from 'node:path'
+import ffmpeg from 'fluent-ffmpeg'
+import { validateAudioFile, getAudioDuration } from '../utils/ffmpeg/metadataAnalyzer'
 
-jest.mock('fluent-ffmpeg', () => {
-  return {
-    ffprobe: jest.fn(),
-  }
+jest.mock('node:fs')
+jest.mock('fluent-ffmpeg', () => Object.assign(jest.fn(), { ffprobe: jest.fn() }))
+jest.mock('../utils/logger', () => ({ log: { info: jest.fn(), warn: jest.fn(), error: jest.fn() } }))
+
+const exists = jest.mocked(fs.existsSync)
+const probe = jest.mocked(ffmpeg.ffprobe)
+const makeCommand = jest.mocked(ffmpeg)
+
+beforeEach(() => {
+  jest.resetAllMocks()
+  exists.mockReturnValue(true)
 })
 
-jest.mock('fs', () => ({
-  existsSync: jest.fn(),
-}))
-
-describe('Audio File Validation', () => {
-  beforeEach(() => {
-    jest.clearAllMocks()
+describe('production audio validation', () => {
+  it('rejects missing inputs without invoking the encoder', async () => {
+    exists.mockReturnValue(false)
+    expect((await validateAudioFile('./missing.mp3')).valid).toBe(false)
+    expect(probe).not.toHaveBeenCalled()
   })
 
-  describe('validateAudioFile logic', () => {
-    it('should return invalid if file does not exist', () => {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
-      const fs = require('fs')
-      const audioPath = '/nonexistent/file.mp3'
-      
-      fs.existsSync.mockReturnValue(false)
-      
-      // Logic test: file should be invalid if it doesn't exist
-      const fileExists = fs.existsSync(audioPath)
-      expect(fileExists).toBe(false)
-    })
+  it('probes the absolute source path and returns the actual duration', async () => {
+    probe.mockImplementation((_file, callback) => callback(null, {
+      format: { duration: 120.5 }, streams: [], chapters: []
+    } as ffmpeg.FfprobeData))
+    expect(await validateAudioFile('./track.mp3')).toEqual({ valid: true, duration: 120.5 })
+    expect(probe).toHaveBeenCalledWith(path.resolve('./track.mp3'), expect.any(Function))
+  })
 
-    it('should validate file path resolution', () => {
-      const audioPath = './relative/path.mp3'
-      const resolvedPath = path.resolve(audioPath)
-      
-      // Path should be resolved to absolute path
-      expect(resolvedPath).not.toContain('./')
-      expect(path.isAbsolute(resolvedPath)).toBe(true)
-    })
+  it('retries through the command probe after the primary probe fails', async () => {
+    probe.mockImplementation((_file, callback) => callback(new Error('primary probe failed'), {} as ffmpeg.FfprobeData))
+    makeCommand.mockReturnValue({ ffprobe: (callback: (error: Error | null, data: unknown) => void) =>
+      callback(null, { format: { duration: 42 } }) } as unknown as ffmpeg.FfmpegCommand)
+    expect(await validateAudioFile('./track.mp3')).toEqual({ valid: true, duration: 42 })
+  })
 
-    it('should handle validation result structure', () => {
-      // Test the expected return structure
-      const expectedStructure = {
-        valid: true,
-        duration: 120.5,
-      }
-      
-      expect(expectedStructure).toHaveProperty('valid')
-      expect(expectedStructure).toHaveProperty('duration')
-      expect(typeof expectedStructure.valid).toBe('boolean')
-      expect(typeof expectedStructure.duration).toBe('number')
-    })
+  it('returns a validation error when both probes fail', async () => {
+    probe.mockImplementation((_file, callback) => callback(new Error('primary probe failed'), {} as ffmpeg.FfprobeData))
+    makeCommand.mockReturnValue({ ffprobe: (callback: (error: Error) => void) =>
+      callback(new Error('corrupted audio')) } as unknown as ffmpeg.FfmpegCommand)
+    const result = await validateAudioFile('./broken.mp3')
+    expect(result.valid).toBe(false)
+    expect(result.duration).toBe(0)
+    expect(result.error).toContain('broken.mp3')
+  })
 
-    it('should handle error result structure', () => {
-      const errorStructure = {
-        valid: false,
-        duration: 0,
-        error: 'Error message',
-      }
-      
-      expect(errorStructure).toHaveProperty('valid')
-      expect(errorStructure).toHaveProperty('duration')
-      expect(errorStructure).toHaveProperty('error')
-      expect(errorStructure.valid).toBe(false)
-    })
+  it('propagates invalid input through the public duration function', async () => {
+    exists.mockReturnValue(false)
+    await expect(getAudioDuration('./missing.mp3')).rejects.toThrow('File not found')
   })
 })
 

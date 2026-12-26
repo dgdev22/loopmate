@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Job } from '@/types'
+import { OutputFileActions } from './OutputFileActions'
 
 type TFunction = ReturnType<typeof useTranslation>['t']
 import { Button } from "@/components/ui/button"
@@ -17,7 +18,7 @@ interface JobQueuePanelProps {
 const getJobCardStyles = (status: Job['status']) => {
   const styles = {
     processing: 'bg-emerald-950/30 border-emerald-500',
-    completed: 'bg-slate-800 border-slate-700 opacity-60',
+    completed: 'bg-slate-800 border-slate-700',
     failed: 'bg-red-950/30 border-red-900',
     cancelled: 'bg-slate-800 border-slate-700 opacity-40',
     waiting: 'bg-slate-800 border-slate-700',
@@ -48,6 +49,7 @@ const getJobTypeStyles = (type: Job['type']) => {
       container: 'bg-blue-950/50 border border-blue-500/30',
       icon: 'text-blue-400'
     },
+    'video-trim': { container: 'bg-cyan-950/50 border border-cyan-500/30', icon: 'text-cyan-400' },
     'video-concat': {
       container: 'bg-purple-950/50 border border-purple-500/30',
       icon: 'text-purple-400'
@@ -122,6 +124,10 @@ function JobDetails({ job, t }: { job: Job; t: TFunction }) {
       return `${job.params.iterations} ${t('common.iterations')}`
     }
 
+    if (job.type === 'video-trim' && job.params.trimStart !== undefined && job.params.trimEnd !== undefined) {
+      return `${t('trim.secondsValue', { value: job.params.trimStart })} – ${t('trim.secondsValue', { value: job.params.trimEnd })}`
+    }
+
     if (job.type === 'video-concat' && job.params.videoPath) {
       const count = Array.isArray(job.params.videoPath) ? job.params.videoPath.length : 1
       return count > 1 ? `${count} ${t('common.videos')}` : t('common.singleVideo')
@@ -138,10 +144,8 @@ function JobDetails({ job, t }: { job: Job; t: TFunction }) {
         <p className="text-xs text-slate-400">{detailText}</p>
       )}
 
-      {job.result && (
-        <p className="text-xs text-slate-400 mt-1 truncate">
-          {t('job.savedLocation')}: {typeof job.result === 'string' ? job.result.split(/[/\\]/).pop() : 'Output File'}
-        </p>
+      {job.status === 'completed' && job.result && (
+        <OutputFileActions key={job.result} outputFile={job.result} />
       )}
 
       {job.error && (

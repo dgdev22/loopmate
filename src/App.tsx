@@ -1,22 +1,27 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from './i18n'
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { FileVideo, Music, Image as ImageIcon, Plus, CheckCircle2, Settings, Coffee, ChevronDown, ChevronUp, Eye, Video, Loader2, Download, Repeat, FileVideo as VideoIcon, Files, Copy } from "lucide-react"
+import { FileVideo, Music, Image as ImageIcon, Plus, CheckCircle2, Settings, Coffee, ChevronDown, ChevronUp, Eye, Video, Loader2, Download, Repeat, FileVideo as VideoIcon, Files, Copy, Scissors, ArrowUp, ArrowDown, Wrench, ArrowLeft, ChevronRight } from "lucide-react"
 import { FileDropZone } from "@/components/FileDropZone"
 import { TermsModal } from "@/components/TermsModal"
 import { OnboardingModal } from "@/components/OnboardingModal"
+import { PlaylistLengthPicker } from "@/components/PlaylistLengthPicker"
+import { playlistTarget, type PlaylistLength } from "@/lib/playlistLength"
+import { TrimTab } from "@/components/tabs/TrimTab"
 import { SettingsTab } from "@/components/tabs/SettingsTab"
 import { UpdateNotification } from "@/components/UpdateNotification"
 import { ErrorModal } from "@/components/ErrorModal"
 import { RightPanel } from "@/components/RightPanel"
 import { ToastContainer, Toast } from "@/components/Toast"
-import { calculateTimestamps } from "@/lib/timestampUtils"
+import { calculateTimestamps, formatTimestamp } from "@/lib/timestampUtils"
 import confetti from 'canvas-confetti'
 import { useSettingsStore } from "@/store/useSettingsStore"
 import { useHistory } from "@/hooks/useHistory"
+import { usePersistentQueue } from "@/hooks/usePersistentQueue"
+import { ResumeModal } from "@/components/ResumeModal"
 import { Job, JobType, JobStatus } from "@/types"
 import { shouldHideDonation, initPlatformInfo } from "@/constants/env"
 // Note: window.electronAPI is typed globally in src/types/electronAPI.d.ts
@@ -51,19 +56,51 @@ export default function App() {
   const [enableFadeIn, setEnableFadeIn] = useState(false) // Fade in (start of each video)
   
   // Job queue management
-  const [jobs, setJobs] = useState<Job[]>([])
+  const { jobs, setJobs, ready: queueReady, interruptedCount, resolveRecovery } = usePersistentQueue()
   const [currentJobId, setCurrentJobId] = useState<string | null>(null)
+  const cancelledJobs = useRef(new Set<string>())
   
   // Currently selected menu
-  const [selectedMenu, setSelectedMenu] = useState<'image-music' | 'loop' | 'concat' | 'settings'>('image-music')
+  const [selectedMenu, setSelectedMenu] = useState<'image-music' | 'loop' | 'tools' | 'concat' | 'trim' | 'settings'>('image-music')
   
   // Advanced options display state (maintained per tab)
   const [showAdvancedMusicOptions, setShowAdvancedMusicOptions] = useState(false)
   const [showAdvancedVideoOptions, setShowAdvancedVideoOptions] = useState(false)
   const [showAdvancedLoopOptions, setShowAdvancedLoopOptions] = useState(false)
   
-  // Estimated video duration
-  const [estimatedDuration] = useState<string>('')
+  const [playlistLength, setPlaylistLength] = useState<PlaylistLength>({ mode: 'original', minutes: '60' })
+  const targetDuration = playlistTarget(playlistLength)
+  const [audioDurationInfo, setAudioDurationInfo] = useState<{ files: string[]; seconds: number | null } | null>(null)
+  const sourceSeconds = audioDurationInfo?.files === audioFiles ? audioDurationInfo.seconds : null
+  const durationLoading = audioFiles.length > 0 && audioDurationInfo?.files !== audioFiles
+  const gapSeconds = enableMusicPadding && audioFiles.length > 1 ? musicPaddingDuration : 0
+
+  // Durations are estimated from the selected source files; the encoder probes again.
+  useEffect(() => {
+    let active = true
+    async function analyze() {
+      try {
+        if (!window.electronAPI?.getAudioDuration || audioFiles.length === 0) {
+          if (active) setAudioDurationInfo({ files: audioFiles, seconds: null })
+          return
+        }
+        let total = 0
+        const durations = new Map<string, number>()
+        for (const file of audioFiles) {
+          if (!active) return
+          const seconds = durations.get(file) ?? await window.electronAPI.getAudioDuration(file)
+          if (!Number.isFinite(seconds) || seconds <= 0) throw new Error('Invalid audio duration')
+          durations.set(file, seconds)
+          total += seconds
+        }
+        if (active) setAudioDurationInfo({ files: audioFiles, seconds: total })
+      } catch {
+        if (active) setAudioDurationInfo({ files: audioFiles, seconds: null })
+      }
+    }
+    void analyze()
+    return () => { active = false }
+  }, [audioFiles])
   
   // Toast notifications
   const [toasts, setToasts] = useState<Toast[]>([])
@@ -95,10 +132,6 @@ export default function App() {
   // Donation UI visibility (hide in store builds, macOS, or dev mode)
   const [shouldHideDonationState, setShouldHideDonationState] = useState(false)
 
-  // Load settings and recover queue
-  const [, setShowResumeModal] = useState(false)
-  const [, setInterruptedTasks] = useState<Job[]>([])
-
   // Initialize platform info and check if donation UI should be hidden
   useEffect(() => {
     const checkDonationVisibility = async () => {
@@ -127,32 +160,6 @@ export default function App() {
           console.error('Failed to load language:', e)
         }
       }
-
-      // Load job queue (including crash recovery)
-      if (window.electronAPI?.getQueue) {
-        try {
-          const queueResult = await window.electronAPI.getQueue()
-          if (queueResult.queue && queueResult.queue.length > 0) {
-            // Find jobs in interrupted or waiting status
-            const recoverableTasks = queueResult.queue.filter(job => 
-              job.status === 'interrupted' || job.status === 'waiting'
-            )
-            
-            if (recoverableTasks.length > 0) {
-              setInterruptedTasks(recoverableTasks)
-              setShowResumeModal(true)
-              // Add to queue first (in interrupted status)
-              setJobs(queueResult.queue)
-            } else {
-              // If no recoverable tasks, just load
-              setJobs(queueResult.queue)
-            }
-          }
-        } catch (e) {
-          console.error('Failed to load queue:', e)
-        }
-      }
-
     }
     loadSettings()
   }, [])
@@ -335,7 +342,7 @@ export default function App() {
       } else if (audioPath) {
         inputFiles.push(audioPath)
       }
-    } else if (job.type === 'video-loop') {
+    } else if (job.type === 'video-loop' || job.type === 'video-trim') {
       if (job.params.videoPath) inputFiles.push(job.params.videoPath as string)
     } else if (job.type === 'video-concat') {
       const videoPaths = job.params.videoPath
@@ -385,7 +392,7 @@ export default function App() {
       cleanupProgress()
       cleanupError?.()
     }
-  }, [currentJobId])
+  }, [currentJobId, setJobs])
 
   // File selection handler (with type specification)
   const selectFile = async (setter: (path: string) => void, type: 'video' | 'image' | 'audio') => {
@@ -476,6 +483,17 @@ export default function App() {
     setAudioFiles(newFiles)
   }
 
+  const moveAudio = (index: number, direction: -1 | 1) => {
+    setAudioFiles(files => {
+      const target = index + direction
+      if (target < 0 || target >= files.length) return files
+      const reordered = [...files]
+      reordered[index] = files[target]
+      reordered[target] = files[index]
+      return reordered
+    })
+  }
+
   // Change order via drag and drop
   const handleDragStart = (index: number) => {
     setDraggedIndex(index)
@@ -528,6 +546,18 @@ export default function App() {
     const newFiles = [...videoFiles]
     newFiles.splice(index + 1, 0, videoFiles[index])
     setVideoFiles(newFiles)
+  }
+
+  const moveVideo = (index: number, direction: -1 | 1) => {
+    setVideoFiles(files => {
+      const target = index + direction
+      if (target < 0 || target >= files.length) return files
+      const reordered = [...files]
+      const moving = reordered[index]
+      reordered[index] = reordered[target]
+      reordered[target] = moving
+      return reordered
+    })
   }
 
   // Change video order via drag and drop
@@ -638,8 +668,9 @@ export default function App() {
     ))
     
     if (currentJobId === jobId) {
+      cancelledJobs.current.add(jobId)
+      // Wait for the active encoder promise to settle before running the next job.
       await window.electronAPI?.cancelCurrentJob?.()
-      setCurrentJobId(null)
     }
   }
 
@@ -674,6 +705,7 @@ export default function App() {
         const response = await window.electronAPI.createFromImage({
           imagePath: nextJob.params.imagePath || '',
           audioPath: nextJob.params.audioPath!,
+          targetDurationSeconds: nextJob.params.targetDurationSeconds,
           enablePadding: nextJob.params.enablePadding ?? false,
           paddingDuration: nextJob.params.paddingDuration ?? 3,
           enableFadeOut: nextJob.params.enableFadeOut ?? true,
@@ -703,6 +735,13 @@ export default function App() {
           inputPath: nextJob.params.videoPath as string,
           iterations: nextJob.params.iterations!
         })
+      } else if (nextJob.type === 'video-trim') {
+        if (!window.electronAPI?.trimVideo) throw new Error('Electron API not available')
+        result = await window.electronAPI.trimVideo({
+          inputPath: nextJob.params.videoPath as string,
+          start: nextJob.params.trimStart!,
+          end: nextJob.params.trimEnd!
+        })
       } else if (nextJob.type === 'video-concat') {
         if (!window.electronAPI?.concatVideos) {
           throw new Error('Electron API not available')
@@ -719,6 +758,7 @@ export default function App() {
         throw new Error('Unknown job type')
       }
       
+      if (cancelledJobs.current.has(nextJob.id)) return
       const jobEndTime = Date.now()
       const jobDuration = jobEndTime - jobStartTime
       
@@ -744,6 +784,9 @@ export default function App() {
         createdAt: Date.now(),
         duration: jobDuration,  // Add execution time
         params: {
+          targetDurationSeconds: nextJob.params.targetDurationSeconds,
+          trimStart: nextJob.params.trimStart,
+          trimEnd: nextJob.params.trimEnd,
           iterations: nextJob.params.iterations,
           imageUsed: !!nextJob.params.imagePath
         },
@@ -795,6 +838,7 @@ export default function App() {
       })
       
     } catch (error) {
+      if (cancelledJobs.current.has(nextJob.id)) return
       // Error handling
       const errorMessage = error instanceof Error ? error.message : String(error)
       const errorStack = error instanceof Error ? error.stack : undefined
@@ -829,6 +873,9 @@ export default function App() {
         createdAt: Date.now(),
         duration: failDuration,  // Add execution time
         params: {
+          targetDurationSeconds: nextJob.params.targetDurationSeconds,
+          trimStart: nextJob.params.trimStart,
+          trimEnd: nextJob.params.trimEnd,
           iterations: nextJob.params.iterations,
           imageUsed: !!nextJob.params.imagePath
         },
@@ -858,6 +905,7 @@ export default function App() {
         duration: 5000
       })
     } finally {
+      cancelledJobs.current.delete(nextJob.id)
       setCurrentJobId(null)
       setProgress(0)  // Reset progress for next job
     }
@@ -865,15 +913,17 @@ export default function App() {
 
   // Auto-process queue
   useEffect(() => {
-    if (!currentJobId && jobs.some(job => job.status === 'waiting')) {
+    if (queueReady && interruptedCount === 0 && !currentJobId && jobs.some(job => job.status === 'waiting')) {
       processNextJob()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [jobs, currentJobId])
+  }, [jobs, currentJobId, queueReady, interruptedCount])
   
   // Keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // TrimTab manages its own shortcuts, including the current range.
+      if (selectedMenu === 'trim' && (e.metaKey || e.ctrlKey) && (e.key === 'o' || e.key === 'Enter')) return
       // Cmd/Ctrl + O: Open file
       if ((e.metaKey || e.ctrlKey) && e.key === 'o') {
         e.preventDefault()
@@ -912,8 +962,7 @@ export default function App() {
     
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedMenu, audioFiles.length, loopFile, videoFiles.length, currentJobId])
+  })
 
   const handleLoopProcess = () => {
     if (!loopFile) return
@@ -935,8 +984,17 @@ export default function App() {
     })
   }
 
+  const handleTrim = (file: string, start: number, end: number) => {
+    addJob({
+      type: 'video-trim',
+      name: `${t('trim.title')}: ${file.split(/[/\\]/).pop()}`,
+      params: { videoPath: file, trimStart: start, trimEnd: end }
+    })
+    showToast({ type: 'success', title: t('toast.addedToQueue'), description: t('toast.jobWillStartSoon') })
+  }
+
   const handleCreateMusicVideo = () => {
-    if (audioFiles.length === 0) return
+    if (audioFiles.length === 0 || targetDuration === null || (targetDuration !== undefined && audioFiles.length > 100)) return
     
     const musicCount = audioFiles.length
     const jobName = musicCount > 1 
@@ -945,8 +1003,9 @@ export default function App() {
     
     addJob({
       type: 'music-video',
-      name: jobName,
+      name: typeof targetDuration === 'number' ? `${jobName} · ${formatTimestamp(targetDuration)}` : jobName,
       params: {
+        targetDurationSeconds: targetDuration,
         imagePath: bgImage || '',
         audioPath: audioFiles,
         enablePadding: enableMusicPadding && audioFiles.length > 1, // Apply padding only when multiple audio files
@@ -967,6 +1026,12 @@ export default function App() {
     <>
       {!isE2E && <TermsModal onAccept={() => {}} />}
       {!isE2E && <OnboardingModal onComplete={() => {}} />}
+      <ResumeModal
+        open={queueReady && interruptedCount > 0}
+        taskCount={interruptedCount}
+        onResume={() => resolveRecovery(true)}
+        onCancel={() => resolveRecovery(false)}
+      />
       <div className="min-h-screen bg-slate-950 text-slate-50 font-sans flex flex-col">
       <header className="px-8 py-6 border-b border-slate-800">
         <div className="flex justify-between items-center">
@@ -1018,7 +1083,7 @@ export default function App() {
             }`}
           >
             <Music className="w-5 h-5" />
-            <span className="font-medium">{t('menu.imageMusic')}</span>
+            <span className="font-medium">{t('playlist.musicVideo')}</span>
           </button>
           
           <button
@@ -1035,18 +1100,14 @@ export default function App() {
           </button>
           
           <button
-            onClick={() => setSelectedMenu('concat')}
-            data-testid="menu-concat"
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-              selectedMenu === 'concat'
-                ? 'bg-purple-600 text-white'
-                : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
-            }`}
+            onClick={() => setSelectedMenu('tools')}
+            data-testid="menu-tools"
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${['tools', 'concat', 'trim'].includes(selectedMenu) ? 'bg-slate-700 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'}`}
           >
-            <Plus className="w-5 h-5" />
-            <span className="font-medium">{t('menu.concat')}</span>
+            <Wrench className="w-5 h-5" />
+            <span className="font-medium">{t('playlist.videoTools')}</span>
           </button>
-          
+
           <button
             onClick={() => setSelectedMenu('settings')}
             data-testid="menu-settings"
@@ -1064,6 +1125,30 @@ export default function App() {
 
         {/* Center content area (2x width) */}
         <div className="flex-[2] p-6 overflow-y-auto">
+          {selectedMenu === 'tools' && (
+            <Card data-testid="tab-tools" className="bg-slate-900 border-slate-800 text-slate-50">
+              <CardHeader>
+                <CardTitle>{t('playlist.videoTools')}</CardTitle>
+                <CardDescription>{t('playlist.toolsDescription')}</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <button data-testid="menu-concat" onClick={() => setSelectedMenu('concat')} className="flex items-center gap-4 w-full text-left rounded-xl border border-slate-700 p-4 bg-slate-800/50 hover:bg-slate-800">
+                  <Files className="w-7 h-7 text-purple-400 shrink-0" />
+                  <span className="flex-1"><span className="block font-medium">{t('tabs.concat.title')}</span><span className="block text-sm text-slate-400 mt-1">{t('tabs.concat.description')}</span></span>
+                  <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
+                </button>
+                <button data-testid="menu-trim" onClick={() => setSelectedMenu('trim')} className="flex items-center gap-4 w-full text-left rounded-xl border border-slate-700 p-4 bg-slate-800/50 hover:bg-slate-800">
+                  <Scissors className="w-7 h-7 text-cyan-400 shrink-0" />
+                  <span className="flex-1"><span className="block font-medium">{t('trim.title')}</span><span className="block text-sm text-slate-400 mt-1">{t('trim.description')}</span></span>
+                  <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
+                </button>
+              </CardContent>
+            </Card>
+          )}
+          {(selectedMenu === 'concat' || selectedMenu === 'trim') && (
+            <Button variant="ghost" data-testid="back-to-tools" onClick={() => setSelectedMenu('tools')} className="mb-4 text-slate-300"><ArrowLeft className="w-4 h-4 mr-2" />{t('playlist.videoTools')}</Button>
+          )}
+
           {/* --- Stepper UI Start --- */}
           {selectedMenu !== 'settings' && (() => {
             // Determine job type for current menu
@@ -1160,30 +1245,13 @@ export default function App() {
                 <CardTitle className="flex items-center gap-2 text-emerald-400">
                   <Music className="w-5 h-5" /> {t('tabs.imageMusic.title')}
                 </CardTitle>
-                <CardDescription className="text-slate-400">{t('tabs.imageMusic.description')}</CardDescription>
+                <CardDescription className="text-slate-400">{t('playlist.description')}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
-                {/* Image selection - drag and drop supported (optional) */}
-                <div className="space-y-3">
-                  <FileDropZone
-                    label={t('labels.selectImage')}
-                    subLabel={t('labels.selectImageSub')}
-                    acceptedExtensions={fileExtensions.image}
-                    currentFile={bgImage}
-                    onFileSelect={setBgImage}
-                    onManualClick={() => selectFile(setBgImage, 'image')}
-                    icon={<ImageIcon className="w-10 h-10" />}
-                    colorClass="border-emerald-500"
-                    showImagePreview={true}
-                    imageDataUrl={bgImageDataUrl}
-                    onRemove={() => setBgImage(null)}
-                  />
-                </div>
-
                 {/* Audio file list */}
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <label className="text-sm font-medium text-slate-400">{t('labels.musicPlaylist')}</label>
+                    <label className="text-sm font-medium text-slate-400">{t('playlist.tracks')}</label>
                     <span className="text-xs text-slate-500">{t('labels.itemsAdded', { count: audioFiles.length })}</span>
                     </div>
 
@@ -1206,6 +1274,7 @@ export default function App() {
                         <div
                           key={`${file}-${index}`}
                           draggable
+                          data-testid="playlist-track"
                           onDragStart={() => handleDragStart(index)}
                           onDragOver={(e) => handleDragOver(e, index)}
                           onDragEnd={handleDragEnd}
@@ -1218,6 +1287,10 @@ export default function App() {
                             {index + 1}. {file.split(/[/\\]/).pop()}
                       </span>
                           <div className="flex items-center gap-1 flex-shrink-0">
+                            <button type="button" disabled={index === 0} onClick={() => moveAudio(index, -1)}
+                              title={t('trim.moveUp')} aria-label={t('trim.moveUp')} className="p-1 text-slate-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"><ArrowUp className="w-4 h-4" /></button>
+                            <button type="button" disabled={index === audioFiles.length - 1} onClick={() => moveAudio(index, 1)}
+                              title={t('trim.moveDown')} aria-label={t('trim.moveDown')} className="p-1 text-slate-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"><ArrowDown className="w-4 h-4" /></button>
                             <button
                               onClick={(e) => {
                                 e.stopPropagation()
@@ -1242,6 +1315,27 @@ export default function App() {
                       ))}
                     </div>
                   )}
+                </div>
+
+                <PlaylistLengthPicker value={playlistLength} onChange={setPlaylistLength}
+                  sourceSeconds={sourceSeconds} loading={durationLoading} trackCount={audioFiles.length} gapSeconds={gapSeconds} />
+                {targetDuration !== undefined && audioFiles.length > 100 && <p role="alert" className="text-sm text-red-400">{t('playlist.trackLimit')}</p>}
+
+                {/* Image selection - drag and drop supported (optional) */}
+                <div className="space-y-3">
+                  <FileDropZone
+                    label={t('playlist.cover')}
+                    subLabel={t('labels.selectImageSub')}
+                    acceptedExtensions={fileExtensions.image}
+                    currentFile={bgImage}
+                    onFileSelect={setBgImage}
+                    onManualClick={() => selectFile(setBgImage, 'image')}
+                    icon={<ImageIcon className="w-10 h-10" />}
+                    colorClass="border-emerald-500"
+                    showImagePreview={true}
+                    imageDataUrl={bgImageDataUrl}
+                    onRemove={() => setBgImage(null)}
+                  />
                 </div>
 
                 {/* Advanced options */}
@@ -1420,24 +1514,6 @@ export default function App() {
                       </div>
                     </div>
                     
-                    {/* Expected result */}
-                    <div className="mt-4 p-3 bg-emerald-950/30 border border-emerald-900/50 rounded-lg">
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="text-emerald-400">{t('preview.estimatedDuration', { defaultValue: 'Estimated Video Length' })}</span>
-                        <span className="font-bold text-emerald-300">
-                          {estimatedDuration || (
-                            audioFiles.length > 1 
-                              ? t('preview.multipleTracks', { count: audioFiles.length, defaultValue: '{{count}} tracks' })
-                              : t('preview.audioLength', { defaultValue: 'Determined by audio length' })
-                          )}
-                        </span>
-                      </div>
-                      {audioFiles.length > 1 && (
-                        <div className="mt-2 text-xs text-emerald-400/70">
-                          {t('preview.playlistMode')}
-                        </div>
-                      )}
-                    </div>
                   </div>
                 )}
                 
@@ -1450,7 +1526,8 @@ export default function App() {
 
                 <Button
                     className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold h-14 text-lg shadow-lg shadow-emerald-900/20"
-                    disabled={audioFiles.length === 0}
+                    data-testid="playlist-submit"
+                    disabled={audioFiles.length === 0 || targetDuration === null || (targetDuration !== undefined && audioFiles.length > 100)}
                     onClick={handleCreateMusicVideo}
                 >
                   {audioFiles.length > 0 
@@ -1540,6 +1617,10 @@ export default function App() {
             </Card>
           )}
 
+          <div hidden={selectedMenu !== 'trim'}>
+            <TrimTab active={selectedMenu === 'trim'} extensions={fileExtensions.video} onQueue={handleTrim} />
+          </div>
+
           {/* Concat menu */}
           {selectedMenu === 'concat' && (
             <Card data-testid="tab-concat" className="bg-slate-900 border-slate-800 text-slate-50">
@@ -1581,6 +1662,7 @@ export default function App() {
                       {videoFiles.map((file, index) => (
                         <div
                           key={`${file}-${index}`}
+                          data-testid="concat-clip"
                           draggable
                           onDragStart={() => handleVideoDragStart(index)}
                           onDragOver={(e) => handleVideoDragOver(e, index)}
@@ -1594,6 +1676,14 @@ export default function App() {
                             {index + 1}. {file.split(/[/\\]/).pop()}
                           </span>
                           <div className="flex items-center gap-1 flex-shrink-0">
+                            <button type="button" disabled={index === 0} onClick={() => moveVideo(index, -1)}
+                              title={t('trim.moveUp')} aria-label={t('trim.moveUp')} className="p-1 text-slate-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed">
+                              <ArrowUp className="w-4 h-4" />
+                            </button>
+                            <button type="button" disabled={index === videoFiles.length - 1} onClick={() => moveVideo(index, 1)}
+                              title={t('trim.moveDown')} aria-label={t('trim.moveDown')} className="p-1 text-slate-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed">
+                              <ArrowDown className="w-4 h-4" />
+                            </button>
                             <button
                               onClick={(e) => {
                                 e.stopPropagation()

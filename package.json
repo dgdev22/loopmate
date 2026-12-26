@@ -9,16 +9,16 @@
     "dev:electron": "electron .",
     "dev:debug": "cross-env ENABLE_DEVTOOLS=true vite",
     "dev:profile": "cross-env PROFILE=dev vite",
-    "build": "npm run sync:version && vite build && electron-builder",
+    "build": "npm run sync:version && npm run prepare:media-binaries && vite build && electron-builder",
     "build:win": "npm run sync:version && npm run generate:app-icons && vite build && electron-builder --win portable appx --x64",
     "build:win:portable": "npm run sync:version && npm run generate:app-icons && vite build && electron-builder --win portable --x64",
     "build:win:store": "npm run sync:version && vite build && npm run build:appx-assets && electron-builder --win appx --x64",
     "build:ms-store": "npm run sync:version && cross-env IS_STORE=true vite build && npm run build:appx-assets && electron-builder --win appx --x64",
-    "build:mac": "npm run sync:version && vite build && electron-builder --mac dmg zip",
-    "build:mac:dmg": "npm run sync:version && vite build && electron-builder --mac dmg",
-    "build:mac:zip": "npm run sync:version && vite build && electron-builder --mac zip",
+    "build:mac": "npm run sync:version && npm run prepare:media-binaries && vite build && electron-builder --mac dmg zip",
+    "build:mac:dmg": "npm run sync:version && npm run prepare:media-binaries && vite build && electron-builder --mac dmg",
+    "build:mac:zip": "npm run sync:version && npm run prepare:media-binaries && vite build && electron-builder --mac zip",
     "build:linux": "npm run sync:version && vite build && electron-builder --linux",
-    "build:all": "npm run sync:version && vite build && electron-builder --mac --win",
+    "build:all": "npm run sync:version && npm run prepare:media-binaries && vite build && electron-builder --mac --win",
     "build:check": "tsc --noEmit",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview",
@@ -38,7 +38,13 @@
     "generate:electron-icons": "npx electron-icon-builder --input=./assets/windows.png --output=./build --flatten",
     "prepare:appx-assets": "node scripts/copy-appx-assets.js",
     "build:appx-assets": "npm run generate:app-icons && npm run generate:store-icons && npm run prepare:appx-assets",
-    "prebuild": "npm run sync:version"
+    "prebuild": "npm run sync:version",
+    "test:regression": "cd tests/regression && node --test",
+    "test:media": "cd tests/media && node --test",
+    "test:all": "npm test -- --runInBand && npm run test:regression && npm run test:media",
+    "test:native": "playwright test --config playwright.native.config.ts",
+    "test:release": "npm run lint && npm run test:all && npm run test:e2e && npm run test:native",
+    "prepare:media-binaries": "node scripts/prepare-media-binaries.cjs"
   },
   "dependencies": {
     "@radix-ui/react-alert-dialog": "^1.1.15",
@@ -101,7 +107,8 @@
     "typescript": "^5.2.2",
     "vite": "^5.1.6",
     "vite-plugin-electron": "^0.28.6",
-    "vite-plugin-electron-renderer": "^0.14.5"
+    "vite-plugin-electron-renderer": "^0.14.5",
+    "js-yaml": "^4.1.1"
   },
   "main": "dist-electron/main.js"
 }

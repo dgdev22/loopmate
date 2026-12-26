@@ -1,4 +1,4 @@
-name: Build Release (Mac + Windows)
+name: Verified release (Mac + Windows)
 
 on:
   push:
@@ -6,131 +6,120 @@ on:
       - 'v*'
   workflow_dispatch:
 
+# No build or test job can publish a release.
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  build-mac:
-    name: Build macOS
-    runs-on: macos-latest
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    permissions:
-      contents: write
-    
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build macOS (DMG + ZIP)
-        run: npm run build:mac
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PUBLISH: never
-
-      - name: Upload macOS artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: macos-build
-          path: |
-            release/**/*.dmg
-            release/**/mac-unpacked/**
-          retention-days: 30
-          if-no-files-found: error
-
-  build-windows:
-    name: Build Windows
-    runs-on: windows-latest
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    permissions:
-      contents: write
-    
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Generate Windows icon (if needed)
-        run: |
-          if (!(Test-Path "build/icon.ico")) {
-            Write-Host "ICO file not found, generating from PNG..."
-            if (Test-Path "build/icon.png") {
-              # Use -icop to preserve transparency (all sizes as PNG)
-              # -icop: ICO format with PNG encoding (preserves alpha channel)
-              npx --yes png2icons build/icon.png build/icon -icop -i
-            } else {
-              Write-Host "Warning: icon.png not found, build will continue without icon"
-            }
-          } else {
-            Write-Host "ICO file already exists, skipping generation"
-          }
-        shell: pwsh
-        continue-on-error: true
-
-      - name: Build Windows (Portable only)
-        run: npm run build:win:portable
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PUBLISH: never
-
-      - name: Upload Windows artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-build
-          path: |
-            release/**/*-Portable.exe
-            release/**/win-unpacked/**
-          retention-days: 30
-          if-no-files-found: error
-
-      # Note: MSIX build is now in separate workflow (build-msix.yml)
-      # to avoid blocking releases if MSIX build fails
-
-  create-release:
-    name: Create GitHub Release
-    needs: [build-mac, build-windows]
+  preflight:
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/v')
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm run sync:version
+      - name: Require a release tag on main
+        if: github.ref_type == 'tag'
+        run: git merge-base --is-ancestor HEAD origin/main
+
+  quality:
+    needs: preflight
+    uses: ./.github/workflows/quality.yml
+
+  package:
+    name: Package and test (${{ matrix.id }})
+    needs: quality
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: mac-arm64
+            os: macos-15
+            command: npm run build:mac -- --arm64 --publish never
+            artifacts: |
+              release/**/*.dmg
+              release/**/*.zip
+          - id: mac-x64
+            os: macos-15-intel
+            command: npm run build:mac -- --x64 --publish never
+            artifacts: |
+              release/**/*.dmg
+              release/**/*.zip
+          - id: windows-x64
+            os: windows-latest
+            command: npm run build:win:portable -- --publish never
+            artifacts: release/**/*-Portable.exe
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      SHARP_IGNORE_GLOBAL_LIBVIPS: '1'
+      PLAYWRIGHT_HTML_OPEN: never
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - name: Build candidate without publishing
+        run: ${{ matrix.command }}
+      - name: Run actual packaged Electron app
+        run: npm run test:native
+      - name: Upload native test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-report-${{ matrix.id }}
+          path: |
+            playwright-native-report/
+            test-results-native/
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Upload tested packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.id }}
+          path: ${{ matrix.artifacts }}
+          retention-days: 30
+          if-no-files-found: error
+
+  store:
+    needs: quality
+    uses: ./.github/workflows/build-msix.yml
+
+  publish:
+    name: Publish only after all checks and packages pass
+    needs: [preflight, quality, package, store]
+    if: success() && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
-    
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Download macOS artifacts
-        uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
         with:
-          name: macos-build
-          path: artifacts/macos
-
-      - name: Download Windows artifacts
-        uses: actions/download-artifact@v4
+          persist-credentials: false
+      - uses: actions/setup-node@v4
         with:
-          name: windows-build
-          path: artifacts/windows
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v1
+          node-version: '20'
+      - uses: actions/download-artifact@v4
         with:
-          files: |
-            artifacts/macos/**/*.dmg
-            artifacts/windows/**/*-Portable.exe
-          draft: false
-          prerelease: false
-          generate_release_notes: true
+          pattern: package-*
+          path: artifacts
+          merge-multiple: false
+      - name: Validate expected assets and publish
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: node scripts/publish-release.cjs artifacts "$TAG"

@@ -52,7 +52,9 @@
     "addToQueueWithMusic": "添加到队列 ({{count}}首)",
     "addToQueueWithVideos": "添加到队列 ({{count}}个视频)",
     "addToQueueNeedsVideo": "添加到队列 (需要选择视频)",
-    "needsAtLeast2Videos": "至少需要2个视频"
+    "needsAtLeast2Videos": "至少需要2个视频",
+    "showInFolder": "在文件夹中显示",
+    "openFile": "打开文件"
   },
   "labels": {
     "selectImage": "1. 选择图片 (可选)",
@@ -238,7 +240,10 @@
     "tip2": "尝试重启应用",
     "tip3": "确保文件路径仅包含英文字符（可选）",
     "label": "错误：",
-    "imageLoadFailed": "无法加载图像"
+    "imageLoadFailed": "无法加载图像",
+    "outputFileMissing": "找不到文件。文件可能已被移动或删除。",
+    "openFileFailed": "无法打开文件，请重试。",
+    "revealFileFailed": "无法在文件夹中显示该文件，请重试。"
   },
   "errorBoundary": {
     "title": "出现了问题",
@@ -289,5 +294,40 @@
   },
   "history": {
     "duration": "执行时间"
+  },
+  "trim": {
+    "title": "裁剪视频",
+    "description": "仅保留视频中想要的片段。",
+    "select": "选择视频",
+    "originalDuration": "原始时长",
+    "start": "开始（秒）",
+    "end": "结束（秒）",
+    "resultDuration": "新时长",
+    "reset": "重置范围",
+    "invalidRange": "请选择视频范围内的起止时间，结束时间必须晚于开始时间。",
+    "readError": "无法读取此视频，请选择其他文件。",
+    "saveNote": "在原文件所在文件夹保存新的 MP4，原文件不变。",
+    "secondsValue": "{{value}} 秒",
+    "moveUp": "上移",
+    "moveDown": "下移"
+  },
+  "playlist": {
+    "musicVideo": "制作音乐视频",
+    "videoTools": "视频编辑工具",
+    "toolsDescription": "无需时间轴即可进行简单的视频编辑。",
+    "tracks": "音乐播放列表（播放顺序）",
+    "cover": "封面图片（可选）",
+    "length": "播放时长",
+    "source": "歌曲总时长",
+    "original": "原始时长",
+    "hours": "{{count}} 小时",
+    "custom": "自定义",
+    "customMinutes": "分钟",
+    "invalidLength": "请输入 1 秒至 12 小时的时长。",
+    "outputLength": "输出时长",
+    "repeatNote": "按顺序循环播放歌曲直到指定时长，最后一首可能提前结束。",
+    "cycles": "播放列表循环次数：{{count}}",
+    "trackLimit": "指定时长的播放列表最多选择 100 首。",
+    "description": "将音乐与封面或黑色背景合成为可上传的 16:9 MP4。"
   }
 }

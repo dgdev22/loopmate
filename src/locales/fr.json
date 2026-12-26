@@ -52,7 +52,9 @@
     "addToQueueWithMusic": "Ajouter à la file ({{count}} pistes)",
     "addToQueueWithVideos": "Ajouter à la file ({{count}} vidéos)",
     "addToQueueNeedsVideo": "Ajouter à la file (Sélection de vidéo requise)",
-    "needsAtLeast2Videos": "Au moins 2 vidéos nécessaires"
+    "needsAtLeast2Videos": "Au moins 2 vidéos nécessaires",
+    "showInFolder": "Afficher dans le dossier",
+    "openFile": "Ouvrir le fichier"
   },
   "labels": {
     "selectImage": "1. Sélectionner Image (Optionnel)",
@@ -238,7 +240,10 @@
     "tip2": "Essayez de redémarrer l'application",
     "tip3": "Assurez-vous que le chemin du fichier ne contient que des caractères anglais (optionnel)",
     "label": "Erreur :",
-    "imageLoadFailed": "Échec du chargement de l'image"
+    "imageLoadFailed": "Échec du chargement de l'image",
+    "outputFileMissing": "Fichier introuvable. Il a peut-être été déplacé ou supprimé.",
+    "openFileFailed": "Impossible d’ouvrir le fichier. Réessayez.",
+    "revealFileFailed": "Impossible d’afficher le fichier dans son dossier. Réessayez."
   },
   "errorBoundary": {
     "title": "Une erreur s'est produite",
@@ -289,5 +294,40 @@
   },
   "history": {
     "duration": "Durée"
+  },
+  "trim": {
+    "title": "Découper la vidéo",
+    "description": "Conservez uniquement la partie souhaitée.",
+    "select": "Choisir une vidéo",
+    "originalDuration": "Durée d’origine",
+    "start": "Début (secondes)",
+    "end": "Fin (secondes)",
+    "resultDuration": "Nouvelle durée",
+    "reset": "Réinitialiser la plage",
+    "invalidRange": "Choisissez un début et une fin dans la vidéo, la fin devant suivre le début.",
+    "readError": "Impossible de lire cette vidéo. Choisissez un autre fichier.",
+    "saveNote": "Enregistre un nouveau MP4 à côté de l’original, qui reste inchangé.",
+    "secondsValue": "{{value}} s",
+    "moveUp": "Monter",
+    "moveDown": "Descendre"
+  },
+  "playlist": {
+    "musicVideo": "Vidéo musicale",
+    "videoTools": "Outils vidéo",
+    "toolsDescription": "Modifiez vos vidéos simplement, sans timeline.",
+    "tracks": "Playlist musicale (dans l’ordre)",
+    "cover": "Image de couverture (facultative)",
+    "length": "Durée de lecture",
+    "source": "Durée des pistes",
+    "original": "Originale",
+    "hours": "{{count}} h",
+    "custom": "Personnalisée",
+    "customMinutes": "Minutes",
+    "invalidLength": "Saisissez une durée de 1 seconde à 12 heures.",
+    "outputLength": "Durée de sortie",
+    "repeatNote": "Les pistes se répètent dans l’ordre jusqu’à la durée choisie. La dernière peut être écourtée.",
+    "cycles": "Cycles de la playlist : {{count}}",
+    "trackLimit": "Sélectionnez jusqu’à 100 pistes pour une playlist à durée définie.",
+    "description": "Combinez musique et couverture ou fond noir dans un MP4 16:9 prêt à être publié."
   }
 }

@@ -1,4 +1,4 @@
-import type { Job } from './index.js'
+import type { Job, FileActionResult } from './index.js'
 
 export {}
 
@@ -7,7 +7,8 @@ declare global {
     electronAPI?: {
       // Dialogs / file ops
       openFileDialog: (type?: 'video' | 'image' | 'audio', multiSelect?: boolean) => Promise<string | string[] | null>
-      openFile: (filePath: string) => Promise<void>
+      openFile: (filePath: string) => Promise<FileActionResult>
+      revealFile: (filePath: string) => Promise<FileActionResult>
       fileExists: (filePath: string) => Promise<boolean>
       getAppPath: () => Promise<string>
       isStoreBuild: () => Promise<{ isStoreBuild: boolean }>
@@ -17,10 +18,13 @@ declare global {
       // Video / Audio
       getVideoDuration: (videoPath: string) => Promise<number>
       getAudioDuration: (audioPath: string) => Promise<number>
+      getTrimDuration: (inputPath: string) => Promise<number>
+      trimVideo: (data: { inputPath: string; start: number; end: number }) => Promise<string>
       processVideo: (data: { inputPath: string; iterations: number }) => Promise<string>
       createFromImage: (data: {
         imagePath: string
         audioPath: string | string[]
+        targetDurationSeconds?: number
         enablePadding?: boolean
         paddingDuration?: number
         enableFadeOut?: boolean

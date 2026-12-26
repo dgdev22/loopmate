@@ -144,6 +144,8 @@ async function createFadeInSegment(
         `afade=t=in:st=0:d=${fadeDuration}`
       ])
       .outputOptions([
+        // A looped still image is infinite; -shortest alone may retain buffered frames.
+        '-t', String(fadeDuration),
         '-c:v', 'libx264',
         '-tune', 'stillimage',
         '-c:a', 'aac',
@@ -151,7 +153,6 @@ async function createFadeInSegment(
         '-b:v', '500k',
         '-maxrate', '500k',
         '-bufsize', '1000k',
-        '-shortest',
         '-pix_fmt', 'yuv420p',
         '-preset', 'ultrafast',
         '-r', '1',           // 1 FPS for still image
@@ -192,7 +193,7 @@ async function createBodySegment(
 
     // -stream_loop semantics: N means play (N+1) times
     // For 1-second base segment, we need at least ceil(duration) seconds total
-    const loopCount = Math.max(1, Math.ceil(duration) - 1)
+    const loopCount = Math.max(0, Math.ceil(duration) - 1)
 
     const command = ffmpeg()
       .input(baseVideoSegmentPath)
@@ -204,6 +205,7 @@ async function createBodySegment(
       ])
       .outputOptions([
         // ⚡ FAST: stream copy video (no re-encoding)
+        '-t', String(duration),
         '-c:v', 'copy',
         '-c:a', 'aac',
         '-b:a', '192k',
@@ -251,6 +253,7 @@ async function createFadeOutSegment(
         `afade=t=out:st=0:d=${fadeDuration}`
       ])
       .outputOptions([
+        '-t', String(fadeDuration),
         '-c:v', 'libx264',
         '-tune', 'stillimage',
         '-c:a', 'aac',
@@ -258,7 +261,6 @@ async function createFadeOutSegment(
         '-b:v', '500k',
         '-maxrate', '500k',
         '-bufsize', '1000k',
-        '-shortest',
         '-pix_fmt', 'yuv420p',
         '-preset', 'ultrafast',
         '-r', '1',           // 1 FPS for still image

@@ -6,7 +6,7 @@ import fs from 'node:fs'
 import ffmpeg from 'fluent-ffmpeg'
 import Store from 'electron-store'
 import { initializeLogger, log, logFilePath, logFileDir } from './utils/logger.js'
-import { safeRm, safeRmSync } from './utils/fsSafe.js'
+import { safeRm, safeRmSync, isExistingFile, replaceFileFromTempSync } from './utils/fsSafe.js'
 import { collapseHomeInJson, expandHomeInJson } from './utils/privacyPaths.js'
 import {
   validateVideoFilePath,
@@ -19,6 +19,9 @@ import {
 } from './utils/security.js'
 import { AppError, ErrorCode, serializeErrorForIPC } from './utils/errorCodes.js'
 import { initializeFfmpeg } from './utils/ffmpeg/config.js'
+import { getTrimDuration, trimVideo } from './utils/ffmpeg/trimProcessor.js'
+import { createLongPlaylist } from './utils/ffmpeg/longPlaylist.js'
+import { writeBlackStill } from './utils/ffmpeg/stillImage.js'
 import {
   validateAudioFile,
   cleanupTempFiles,
@@ -26,6 +29,7 @@ import {
   concatenateAudios,
   extractFirstFrameAsThumbnail
 } from './utils/ffmpeg/index.js'
+import { analyzeFileSpecs, formatAnalysisResult, type AnalysisResult } from './utils/videoAnalysis.js'
 import type { FfmpegMetadata } from './utils/ffmpeg/types.js'
 
 const __filename = fileURLToPath(import.meta.url)
@@ -207,6 +211,8 @@ const store = new Store<StoreSchema>({
 
 let splashWindow: BrowserWindow | null = null
 let currentFfmpegCommand: ReturnType<typeof ffmpeg> | null = null
+let activeTrimController: AbortController | null = null
+let activePlaylistController: AbortController | null = null
 
 const SUPPORTED_LANGUAGES = ['en', 'ko', 'ja', 'zh', 'es', 'fr', 'de', 'pt', 'ru', 'hi', 'ar', 'id', 'vi', 'th', 'it'] as const
 
@@ -423,6 +429,8 @@ function createWindow() {
 
   // Register window event handlers
   win.on('closed', () => {
+    activeTrimController?.abort()
+    activePlaylistController?.abort()
     // Cleanup FFmpeg process when window closes
     if (currentFfmpegCommand) {
       try {
@@ -505,6 +513,8 @@ if (Notification.isSupported()) {
 
 ipcMain.handle('job:cancel', async () => {
   try {
+    activeTrimController?.abort()
+    activePlaylistController?.abort()
     if (currentFfmpegCommand) {
       try {
         currentFfmpegCommand.kill('SIGKILL')
@@ -523,11 +533,26 @@ ipcMain.handle('job:cancel', async () => {
 })
 
 ipcMain.handle('file:open', async (_event, filePath: string) => {
-try {
-    await shell.openPath(filePath)
-} catch (err) {
+  if (!isExistingFile(filePath)) return { success: false, error: 'not-found' }
+  try {
+    const error = await shell.openPath(filePath)
+    if (error) return { success: false, error: 'open-failed' }
+    return { success: true }
+  } catch (err) {
     log.error('Failed to open file:', err)
-}
+    return { success: false, error: 'open-failed' }
+  }
+})
+
+ipcMain.handle('file:reveal', async (_event, filePath: string) => {
+  if (!isExistingFile(filePath)) return { success: false, error: 'not-found' }
+  try {
+    shell.showItemInFolder(filePath)
+    return { success: true }
+  } catch (err) {
+    log.error('Failed to reveal file:', err)
+    return { success: false, error: 'reveal-failed' }
+  }
 })
 
 // Get image as base64 data URL
@@ -983,6 +1008,38 @@ try {
 }
 })
 
+// Fixed, validated IPC surface for trimming. The renderer never supplies FFmpeg arguments.
+ipcMain.handle('video:trim-duration', async (_event, inputPath: string) => {
+  const extensions = store.get('settings.fileExtensions.video', DEFAULT_VIDEO_EXTENSIONS) as string[]
+  try {
+    return await getTrimDuration(validateVideoFilePath(inputPath, extensions))
+  } catch (error) {
+    log.error('Trim duration error:', error)
+    throw new Error('Could not read video duration')
+  }
+})
+
+ipcMain.handle('video:trim', async (_event, { inputPath, start, end }: { inputPath: string; start: number; end: number }) => {
+  if (activeTrimController) throw new Error('A trim job is already running')
+  const controller = new AbortController()
+  activeTrimController = controller
+  resetProgress()
+  try {
+    const extensions = store.get('settings.fileExtensions.video', DEFAULT_VIDEO_EXTENSIONS) as string[]
+    const file = validateVideoFilePath(inputPath, extensions)
+    return await trimVideo(file, start, end, {
+      signal: controller.signal,
+      onProgress: sendProgress,
+      onCommand: command => { currentFfmpegCommand = command }
+    })
+  } catch (error) {
+    log.error('Video trim error:', error)
+    throw new Error('Could not trim video. Check the selected file and time range.')
+  } finally {
+    activeTrimController = null
+  }
+})
+
 ipcMain.handle('video:process', async (_event, { inputPath, iterations }) => {
   if (!win) return;
   
@@ -990,13 +1047,18 @@ ipcMain.handle('video:process', async (_event, { inputPath, iterations }) => {
   resetProgress()
   
   try {
-    const ext = path.extname(inputPath)
-    const desiredPath = inputPath.replace(ext, `_looped_${iterations}x${ext}`)
+    if (!Number.isSafeInteger(iterations) || iterations < 1) {
+      throw new Error('Loop iterations must be a positive integer')
+    }
+    const videoExtensions = store.get('settings.fileExtensions.video', DEFAULT_VIDEO_EXTENSIONS) as string[]
+    const validatedPath = validateVideoFilePath(inputPath, videoExtensions)
+    const input = path.parse(validatedPath)
+    const desiredPath = path.join(input.dir, `${input.name}_looped_${iterations}x${input.ext}`)
     const outPath = getSafeOutputPath(desiredPath)
 
     return new Promise((resolve, reject) => {
       log.info('[FFmpeg] Starting video processing...')
-      const command = ffmpeg(inputPath)
+      const command = ffmpeg(validatedPath)
         .inputOptions([`-stream_loop ${iterations - 1}`])
         .outputOptions(['-c copy'])  // Fast processing (no re-encoding)
         .on('progress', (p) => {
@@ -1030,8 +1092,37 @@ ipcMain.handle('video:create-from-image', async (_event, {
   enablePadding = false,
   paddingDuration = 3,
   enableFadeOut = true,
-  fadeOutDuration = 2
+  fadeOutDuration = 2,
+  targetDurationSeconds
 }) => {
+  if (targetDurationSeconds !== undefined) {
+    if (activePlaylistController) throw new Error('A playlist export is already running')
+    const controller = new AbortController()
+    activePlaylistController = controller
+    resetProgress()
+    try {
+      const inputs = Array.isArray(audioPath) ? audioPath : [audioPath]
+      const audioExtensions = store.get('settings.fileExtensions.audio', DEFAULT_AUDIO_EXTENSIONS) as string[]
+      const audioPaths = validateFilePaths(inputs, new Set(audioExtensions))
+      const imageExtensions = store.get('settings.fileExtensions.image', DEFAULT_IMAGE_EXTENSIONS) as string[]
+      const validatedImage = imagePath ? validateImageFilePath(imagePath, new Set(imageExtensions)) : undefined
+      const audioConfig = getAudioQualityConfig()
+      return JSON.stringify(await createLongPlaylist({
+        audioPaths, imagePath: validatedImage, targetSeconds: targetDurationSeconds,
+        paddingSeconds: enablePadding ? paddingDuration : 0, fadeSeconds: enableFadeOut ? fadeOutDuration : 0,
+        bitrate: audioConfig.bitrate, sampleRate: audioConfig.sampleRate,
+        width: store.get('settings.video.width', DEFAULT_VIDEO_WIDTH) as number,
+        height: store.get('settings.video.height', DEFAULT_VIDEO_HEIGHT) as number,
+        signal: controller.signal, onProgress: sendProgress,
+        onCommand: command => { currentFfmpegCommand = command }
+      }))
+    } catch (error) {
+      log.error('Long playlist export failed:', error)
+      throw new Error('Could not create the timed playlist. Check the audio files, duration and available disk space.')
+    } finally {
+      activePlaylistController = null
+    }
+  }
   let jobTempDir: string | undefined
   let tempMergedAudio: string | undefined = undefined
   const tempFadedFiles: string[] = [] // Temporary files (image/segment/merge etc.)
@@ -1051,6 +1142,11 @@ ipcMain.handle('video:create-from-image', async (_event, {
   
   // If audioPath is an array, merge them first
 const audioPaths = Array.isArray(audioPath) ? audioPath : [audioPath]
+// Final output belongs beside the original audio, never beside a temporary merge.
+// Resolve it before processing so every encoding strategy uses the same durable path.
+const firstAudioPath = path.resolve(audioPaths[0])
+const desiredPath = path.join(path.dirname(firstAudioPath), `${path.parse(firstAudioPath).name}.mp4`)
+const outPath = getSafeOutputPath(desiredPath)
 let finalAudioPath: string
 let playlistTimestamps: string | undefined = undefined // YouTube timestamps (for playlist)
 
@@ -1096,15 +1192,11 @@ let playlistTimestamps: string | undefined = undefined // YouTube timestamps (fo
     }
     
     // Use segmented optimization
-    const firstAudioPath = audioPaths[0]
-    const outPath = firstAudioPath.replace(path.extname(firstAudioPath), '.mp4')
-    const safeOutPath = getSafeOutputPath(outPath)
-    
     try {
       const result = await createPlaylistWithSegments({
         imagePath: processedImagePath || '',
         audioFiles: audioPaths,
-        outputPath: safeOutPath,
+        outputPath: outPath,
         enablePadding,
         paddingDuration,
         enableFadeOut,
@@ -1136,7 +1228,6 @@ let playlistTimestamps: string | undefined = undefined // YouTube timestamps (fo
   
   // If multiple audio files, merge them first (OPTIMIZED: Use fast concat with stream copy)
 if (audioPaths.length > 1) {
-    const firstAudioPath = audioPaths[0]
     // Use .mp3 extension for better compatibility
     const mergedPath = path.join(
       workDir,
@@ -1231,9 +1322,6 @@ if (audioPaths.length > 1) {
     }
 }
 
-const desiredPath = finalAudioPath.replace(path.extname(finalAudioPath), '.mp4')
-const outPath = getSafeOutputPath(desiredPath)
-    
   // CRITICAL: Await the Promise to ensure FFmpeg completes before finally block executes
   const result = await new Promise<string>((resolve, reject) => {
     // Get audio duration first (for progress calculation)
@@ -1278,7 +1366,7 @@ const outPath = getSafeOutputPath(desiredPath)
           }
           
           log.info(`[CreateFromImage] Audio duration: ${audioDuration}s (${Math.floor(audioDuration / 60)}m ${Math.floor(audioDuration % 60)}s)`)
-          proceedWithVideoCreation(audioDuration)
+          proceedWithVideoCreation(audioDuration).catch(reject)
         })
         return
       }
@@ -1296,7 +1384,7 @@ const outPath = getSafeOutputPath(desiredPath)
       }
       
       log.info(`[CreateFromImage] Audio duration: ${audioDuration}s (${Math.floor(audioDuration / 60)}m ${Math.floor(audioDuration % 60)}s)`)
-      proceedWithVideoCreation(audioDuration)
+      proceedWithVideoCreation(audioDuration).catch(reject)
     })
       
     const proceedWithVideoCreation = async (audioDuration: number) => {
@@ -1315,12 +1403,16 @@ const outPath = getSafeOutputPath(desiredPath)
         const tempBlackSegmentPath = path.join(workDir, `temp_black_segment_${Date.now()}.mp4`)
         tempFadedFiles.push(tempBlackSegmentPath) // Will be cleaned up later
         
+        const blackStill = path.join(workDir, 'black.ppm')
+        tempFadedFiles.push(blackStill)
+        writeBlackStill(blackStill)
         await new Promise<void>((resolveBlack, rejectBlack) => {
-          ffmpeg()
-            .input(`color=c=black:s=${videoWidth}x${videoHeight}:r=1`)
-          .inputFormat('lavfi')
+          ffmpeg(blackStill)
+            .inputOptions(['-loop 1'])
+            .videoFilters(`scale=${videoWidth}:${videoHeight},setsar=1`)
             .outputOptions([
               '-t', '1',              // 1 second duration
+              '-r', '1',
               '-c:v', 'libx264',      // Encode once
               '-preset', 'ultrafast', // Fast encoding
               '-pix_fmt', 'yuv420p',
@@ -1947,8 +2039,12 @@ if (enableFadeOut || enableFadeIn) {
         })()
           
         if (currentWidth !== targetWidth || currentHeight !== targetHeight) {
-          filters.push(`scale=${targetWidth}:${targetHeight}`)
+          filters.push(
+            `scale=${targetWidth}:${targetHeight}:force_original_aspect_ratio=decrease`,
+            `pad=${targetWidth}:${targetHeight}:(ow-iw)/2:(oh-ih)/2`
+          )
         }
+        filters.push('setsar=1')
         if (Math.abs(currentFps - targetFps) > 0.1) {
           filters.push(`fps=${targetFps}`)
         }
@@ -2190,18 +2286,15 @@ if (enableFadeOut || enableFadeIn) {
       // Build list of all input files in order (videos + padding between them)
       // CRITICAL: Use path.resolve() to ensure all paths are absolute, but DO NOT add quotes manually
       const allInputFiles: string[] = []
-      const inputTypeMap: Array<'video' | 'padding'> = []
       
       for (let i = 0; i < normalizedPaths.length; i++) {
         // normalizedPaths already contains absolute paths from path.resolve()
         allInputFiles.push(normalizedPaths[i])
-        inputTypeMap.push('video')
         
         // Add padding between videos (except after last video)
         if (enablePadding && i < normalizedPaths.length - 1 && blackScreenNormalized) {
           // blackScreenNormalized already contains absolute path from path.resolve()
           allInputFiles.push(blackScreenNormalized)
-          inputTypeMap.push('padding')
         }
       }
       
@@ -2241,49 +2334,21 @@ if (enableFadeOut || enableFadeIn) {
       const processedAudioLabels: string[] = []
       
       for (let inputIndex = 0; inputIndex < totalInputs; inputIndex++) {
-        const inputType = inputTypeMap[inputIndex]
-        const isVideo = inputType === 'video'
-        
-        // Label for processed video/audio streams
         const videoLabel = `v${inputIndex}`
         const audioLabel = `a${inputIndex}`
         processedVideoLabels.push(`[${videoLabel}]`)
         processedAudioLabels.push(`[${audioLabel}]`)
-        
-        if (isVideo) {
-          // Find corresponding spec (only for original video inputs)
-          const videoIndex = normalizedPaths.indexOf(allInputFiles[inputIndex])
-          const spec = videoIndex >= 0 && videoIndex < analysisResult.specs.length 
-            ? analysisResult.specs[videoIndex] 
-            : null
-          
-          if (spec) {
-            // Scale video if resolution differs
-            if (spec.width !== targetSpec.width || spec.height !== targetSpec.height) {
-              // Use input index [inputIndex:v] to reference the input
-              scaleFilters.push(`[${inputIndex}:v]scale=${targetSpec.width}:${targetSpec.height}[${videoLabel}]`)
-            } else {
-              scaleFilters.push(`[${inputIndex}:v]copy[${videoLabel}]`)
-            }
-            
-            // Resample audio if sample rate differs
-            if (Math.abs(spec.audioSampleRate - targetSpec.audioSampleRate) > 100) {
-              // Use input index [inputIndex:a] to reference the input
-              audioFilters.push(`[${inputIndex}:a]aresample=${targetSpec.audioSampleRate}[${audioLabel}]`)
-            } else {
-              audioFilters.push(`[${inputIndex}:a]acopy[${audioLabel}]`)
-            }
-          } else {
-            // Fallback: copy streams if spec not found
-            scaleFilters.push(`[${inputIndex}:v]copy[${videoLabel}]`)
-            audioFilters.push(`[${inputIndex}:a]acopy[${audioLabel}]`)
-          }
-        } else {
-          // Padding segment: scale and process to match target spec
-          // Use input index [inputIndex:v] and [inputIndex:a]
-          scaleFilters.push(`[${inputIndex}:v]scale=${targetSpec.width}:${targetSpec.height}[${videoLabel}]`)
-          audioFilters.push(`[${inputIndex}:a]aresample=${targetSpec.audioSampleRate}[${audioLabel}]`)
-        }
+
+        // Concat requires identical frame geometry AND sample aspect ratio.
+        // Fit into the first clip's canvas without stretching different aspect ratios.
+        // Process every segment (including generated padding and pre-faded clips).
+        scaleFilters.push(
+          `[${inputIndex}:v]scale=${targetSpec.width}:${targetSpec.height}:force_original_aspect_ratio=decrease,` +
+          `pad=${targetSpec.width}:${targetSpec.height}:(ow-iw)/2:(oh-ih)/2,setsar=1,setpts=PTS-STARTPTS[${videoLabel}]`
+        )
+        audioFilters.push(
+          `[${inputIndex}:a]aresample=${targetSpec.audioSampleRate},asetpts=PTS-STARTPTS[${audioLabel}]`
+        )
       }
       
       // Build concat filter using processed stream labels
@@ -2424,10 +2489,7 @@ if (enableFadeOut || enableFadeIn) {
                 
                 // Replace original output with thumbnail version
                 try {
-                  if (fs.existsSync(outPath)) {
-                    safeRmSync(outPath)
-                  }
-                  fs.renameSync(tempOutputWithThumbnail, outPath)
+                  replaceFileFromTempSync(tempOutputWithThumbnail, outPath)
                   
                   // Cleanup thumbnail file
                   if (fs.existsSync(thumbnailPath)) {
@@ -2459,8 +2521,7 @@ if (enableFadeOut || enableFadeIn) {
                   }
                 }
                 thumbReject(err)
-                // Don't reject - continue with video without thumbnail
-                thumbResolve()
+                // The enclosing catch treats thumbnail failure as non-fatal.
               })
               .run()
           })
