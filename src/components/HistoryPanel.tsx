@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { HistoryItem } from '@/types'
 import { Button } from "@/components/ui/button"
-import { History, Music, FileVideo, Plus, Trash2, X, ExternalLink } from "lucide-react"
+import { History, Music, FileVideo, Plus, Trash2, X } from "lucide-react"
 import { CopyTimestampsButton } from "./CopyTimestampsButton"
+import { OutputFileActions } from './OutputFileActions'
 
 interface HistoryPanelProps {
   history: HistoryItem[]
@@ -139,17 +140,7 @@ export function HistoryPanel({ history, onDeleteItem, onClearHistory }: HistoryP
 
                 {item.status === 'completed' && item.outputFile && (
                   <div className="space-y-2">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="w-full text-emerald-400 hover:text-emerald-300 hover:bg-emerald-950 h-8 text-xs"
-                      onClick={async () => {
-                        await window.electronAPI.openFile?.(item.outputFile!)
-                      }}
-                    >
-                      <ExternalLink className="w-3 h-3 mr-1" />
-                      {typeof item.outputFile === 'string' ? item.outputFile.split(/[/\\]/).pop() : 'Output File'}
-                    </Button>
+                    <OutputFileActions key={item.outputFile} outputFile={item.outputFile} />
                     
                     {/* Copy Timestamps Button for Concat and Playlist Jobs */}
                     {(item.type === 'video-concat' || item.type === 'music-video') && item.timestampText && (

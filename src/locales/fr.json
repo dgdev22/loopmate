@@ -52,7 +52,9 @@
     "addToQueueWithMusic": "Ajouter à la file ({{count}} pistes)",
     "addToQueueWithVideos": "Ajouter à la file ({{count}} vidéos)",
     "addToQueueNeedsVideo": "Ajouter à la file (Sélection de vidéo requise)",
-    "needsAtLeast2Videos": "Au moins 2 vidéos nécessaires"
+    "needsAtLeast2Videos": "Au moins 2 vidéos nécessaires",
+    "showInFolder": "Afficher dans le dossier",
+    "openFile": "Ouvrir le fichier"
   },
   "labels": {
     "selectImage": "1. Sélectionner Image (Optionnel)",
@@ -238,7 +240,10 @@
     "tip2": "Essayez de redémarrer l'application",
     "tip3": "Assurez-vous que le chemin du fichier ne contient que des caractères anglais (optionnel)",
     "label": "Erreur :",
-    "imageLoadFailed": "Échec du chargement de l'image"
+    "imageLoadFailed": "Échec du chargement de l'image",
+    "outputFileMissing": "Fichier introuvable. Il a peut-être été déplacé ou supprimé.",
+    "openFileFailed": "Impossible d’ouvrir le fichier. Réessayez.",
+    "revealFileFailed": "Impossible d’afficher le fichier dans son dossier. Réessayez."
   },
   "errorBoundary": {
     "title": "Une erreur s'est produite",

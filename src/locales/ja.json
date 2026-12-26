@@ -52,7 +52,9 @@
     "addToQueueWithMusic": "キューに追加 ({{count}}曲)",
     "addToQueueWithVideos": "キューに追加 ({{count}}本の動画)",
     "addToQueueNeedsVideo": "キューに追加 (動画選択が必要)",
-    "needsAtLeast2Videos": "最低2つの動画が必要です"
+    "needsAtLeast2Videos": "最低2つの動画が必要です",
+    "showInFolder": "フォルダーで表示",
+    "openFile": "ファイルを開く"
   },
   "labels": {
     "selectImage": "1. 画像選択 (オプション)",
@@ -238,7 +240,10 @@
     "tip2": "アプリを再起動してみてください",
     "tip3": "ファイルパスに英数字のみが含まれているか確認してください（オプション）",
     "label": "エラー:",
-    "imageLoadFailed": "画像の読み込みに失敗しました"
+    "imageLoadFailed": "画像の読み込みに失敗しました",
+    "outputFileMissing": "ファイルが見つかりません。移動または削除された可能性があります。",
+    "openFileFailed": "ファイルを開けませんでした。もう一度お試しください。",
+    "revealFileFailed": "ファイルのあるフォルダーを開けませんでした。もう一度お試しください。"
   },
   "errorBoundary": {
     "title": "問題が発生しました",

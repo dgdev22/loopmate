@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   createFromImage: (data) => ipcRenderer.invoke('video:create-from-image', data),
   concatVideos: (data) => ipcRenderer.invoke('video:concat', data),
   openFile: (filePath) => ipcRenderer.invoke('file:open', filePath),
+  revealFile: (filePath) => ipcRenderer.invoke('file:reveal', filePath),
   fileExists: (filePath) => ipcRenderer.invoke('file:exists', filePath),
   getAppPath: () => ipcRenderer.invoke('app:get-path'),
   isStoreBuild: () => ipcRenderer.invoke('app:is-store-build'),

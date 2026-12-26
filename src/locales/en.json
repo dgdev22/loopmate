@@ -52,7 +52,9 @@
     "save": "Save",
     "cancel": "Cancel",
     "buyMeACoffee": "Buy Me a Coffee",
-    "duplicate": "Duplicate"
+    "duplicate": "Duplicate",
+    "showInFolder": "Show in folder",
+    "openFile": "Open File"
   },
   "labels": {
     "selectImage": "1. Select Image (Optional)",
@@ -283,7 +285,10 @@
     "tip2": "Try restarting the app",
     "tip3": "Ensure the file path contains only English characters (optional)",
     "label": "Error:",
-    "imageLoadFailed": "Failed to load image"
+    "imageLoadFailed": "Failed to load image",
+    "outputFileMissing": "The file could not be found. It may have been moved or deleted.",
+    "openFileFailed": "Could not open the file. Please try again.",
+    "revealFileFailed": "Could not show the file in its folder. Please try again."
   },
   "errorBoundary": {
     "title": "Something went wrong",
@@ -415,4 +420,3 @@
     "settings": "Settings"
   }
 }
-

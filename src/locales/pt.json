@@ -52,7 +52,9 @@
     "addToQueueWithMusic": "Adicionar à fila ({{count}} faixas)",
     "addToQueueWithVideos": "Adicionar à fila ({{count}} vídeos)",
     "addToQueueNeedsVideo": "Adicionar à fila (Seleção de vídeo necessária)",
-    "needsAtLeast2Videos": "São necessários pelo menos 2 vídeos"
+    "needsAtLeast2Videos": "São necessários pelo menos 2 vídeos",
+    "showInFolder": "Mostrar na pasta",
+    "openFile": "Abrir arquivo"
   },
   "labels": {
     "selectImage": "1. Selecionar Imagem (Opcional)",
@@ -244,7 +246,10 @@
     "tip2": "Tente reiniciar o aplicativo",
     "tip3": "Certifique-se de que o caminho do arquivo contém apenas caracteres em inglês (opcional)",
     "label": "Erro:",
-    "imageLoadFailed": "Falha ao carregar a imagem"
+    "imageLoadFailed": "Falha ao carregar a imagem",
+    "outputFileMissing": "O arquivo não foi encontrado. Ele pode ter sido movido ou excluído.",
+    "openFileFailed": "Não foi possível abrir o arquivo. Tente novamente.",
+    "revealFileFailed": "Não foi possível mostrar o arquivo na pasta. Tente novamente."
   },
   "errorBoundary": {
     "title": "Algo deu errado",

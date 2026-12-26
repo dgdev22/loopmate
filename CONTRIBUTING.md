@@ -554,3 +554,7 @@ If you have any questions, feel free to open an Issue or reach out to the mainta
 Happy coding! 🎉
 
 
+
+## Automated quality and release gate
+
+See [Release gate](docs/release-gate.md) for the shared CI checks, packaged app tests, and tag-based release process. Do not create public release assets independently of the gate.

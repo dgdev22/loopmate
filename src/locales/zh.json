@@ -52,7 +52,9 @@
     "addToQueueWithMusic": "添加到队列 ({{count}}首)",
     "addToQueueWithVideos": "添加到队列 ({{count}}个视频)",
     "addToQueueNeedsVideo": "添加到队列 (需要选择视频)",
-    "needsAtLeast2Videos": "至少需要2个视频"
+    "needsAtLeast2Videos": "至少需要2个视频",
+    "showInFolder": "在文件夹中显示",
+    "openFile": "打开文件"
   },
   "labels": {
     "selectImage": "1. 选择图片 (可选)",
@@ -238,7 +240,10 @@
     "tip2": "尝试重启应用",
     "tip3": "确保文件路径仅包含英文字符（可选）",
     "label": "错误：",
-    "imageLoadFailed": "无法加载图像"
+    "imageLoadFailed": "无法加载图像",
+    "outputFileMissing": "找不到文件。文件可能已被移动或删除。",
+    "openFileFailed": "无法打开文件，请重试。",
+    "revealFileFailed": "无法在文件夹中显示该文件，请重试。"
   },
   "errorBoundary": {
     "title": "出现了问题",

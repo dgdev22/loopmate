@@ -15,6 +15,9 @@ import os from 'os'
 import ffmpeg from 'fluent-ffmpeg'
 import ffprobePath from 'ffprobe-static'
 
+// The first native FFprobe launch can exceed Jest's 5s default on a cold machine.
+jest.setTimeout(15000)
+
 // Set ffprobe path
 if (ffprobePath && ffprobePath.path) {
   ffmpeg.setFfprobePath(ffprobePath.path)

@@ -52,7 +52,9 @@
     "addToQueueWithMusic": "कतार में जोड़ें ({{count}} ट्रैक)",
     "addToQueueWithVideos": "कतार में जोड़ें ({{count}} वीडियो)",
     "addToQueueNeedsVideo": "कतार में जोड़ें (वीडियो चयन आवश्यक)",
-    "needsAtLeast2Videos": "कम से कम 2 वीडियो चाहिए"
+    "needsAtLeast2Videos": "कम से कम 2 वीडियो चाहिए",
+    "showInFolder": "फ़ोल्डर में दिखाएँ",
+    "openFile": "फ़ाइल खोलें"
   },
   "labels": {
     "selectImage": "1. Selecionar Imagem (Opcional)",
@@ -244,7 +246,10 @@
     "tip2": "ऐप को पुनरारंभ करने का प्रयास करें",
     "tip3": "सुनिश्चित करें कि फ़ाइल पथ में केवल अंग्रेजी वर्ण हैं (वैकल्पिक)",
     "label": "त्रुटि:",
-    "imageLoadFailed": "छवि लोड करने में विफल"
+    "imageLoadFailed": "छवि लोड करने में विफल",
+    "outputFileMissing": "फ़ाइल नहीं मिली। हो सकता है कि उसे स्थानांतरित कर दिया गया हो या हटा दिया गया हो।",
+    "openFileFailed": "फ़ाइल नहीं खुल सकी। कृपया फिर से प्रयास करें।",
+    "revealFileFailed": "फ़ाइल को उसके फ़ोल्डर में नहीं दिखाया जा सका। कृपया फिर से प्रयास करें।"
   },
   "errorBoundary": {
     "title": "कुछ गलत हो गया",

@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './tests',
+  testIgnore: ['**/regression/**', '**/media/**', '**/native/**'],
   /* Test timeout settings (Electron app may start slowly) */
   timeout: 30 * 1000,
   expect: {
@@ -9,22 +10,25 @@ export default defineConfig({
   },
   /* Whether to run tests in parallel */
   fullyParallel: false,
-  /* Retry on failure in CI */
-  retries: process.env.CI ? 2 : 0,
+  /* A flaky test must fail the release gate rather than pass on retry. */
+  retries: 0,
   /* Number of workers to use in CI */
   workers: process.env.CI ? 1 : 1,
   /* Reporter settings */
-  reporter: 'html',
+  reporter: [['list'], ['html', { open: 'never' }]],
   /* Shared settings */
   use: {
+    launchOptions: {
+      executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+    },
     /* Default timeout */
     actionTimeout: 0,
     /* Take screenshots */
     screenshot: 'only-on-failure',
-    /* Record video */
-    video: 'retain-on-failure',
-    /* Trace */
-    trace: 'on-first-retry',
+    // Video recording needs Playwright's separate FFmpeg download, even with system Chrome.
+    video: process.env.PLAYWRIGHT_RECORD_VIDEO === '1' ? 'retain-on-failure' : 'off',
+    // Keep diagnostics for the first local failure, where retries are disabled.
+    trace: 'retain-on-failure',
   },
 
   /* Test project settings */

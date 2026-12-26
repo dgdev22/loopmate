@@ -52,7 +52,9 @@
     "addToQueueWithMusic": "Добавить в очередь ({{count}} треков)",
     "addToQueueWithVideos": "Добавить в очередь ({{count}} видео)",
     "addToQueueNeedsVideo": "Добавить в очередь (Требуется выбор видео)",
-    "needsAtLeast2Videos": "Требуется минимум 2 видео"
+    "needsAtLeast2Videos": "Требуется минимум 2 видео",
+    "showInFolder": "Показать в папке",
+    "openFile": "Открыть файл"
   },
   "labels": {
     "selectImage": "1. Selecionar Imagem (Opcional)",
@@ -244,7 +246,10 @@
     "tip2": "Попробуйте перезапустить приложение",
     "tip3": "Убедитесь, что путь к файлу содержит только английские символы (необязательно)",
     "label": "Ошибка:",
-    "imageLoadFailed": "Не удалось загрузить изображение"
+    "imageLoadFailed": "Не удалось загрузить изображение",
+    "outputFileMissing": "Файл не найден. Возможно, он был перемещён или удалён.",
+    "openFileFailed": "Не удалось открыть файл. Повторите попытку.",
+    "revealFileFailed": "Не удалось показать файл в папке. Повторите попытку."
   },
   "errorBoundary": {
     "title": "Что-то пошло не так",

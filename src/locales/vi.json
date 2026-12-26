@@ -52,7 +52,9 @@
     "addToQueueWithMusic": "Thêm vào hàng đợi ({{count}} bài hát)",
     "addToQueueWithVideos": "Thêm vào hàng đợi ({{count}} video)",
     "addToQueueNeedsVideo": "Thêm vào hàng đợi (Cần chọn video)",
-    "needsAtLeast2Videos": "Cần ít nhất 2 video"
+    "needsAtLeast2Videos": "Cần ít nhất 2 video",
+    "showInFolder": "Hiển thị trong thư mục",
+    "openFile": "Mở tệp"
   },
   "labels": {
     "selectImage": "1. Selecionar Imagem (Opcional)",
@@ -244,7 +246,10 @@
     "tip2": "Thử khởi động lại ứng dụng",
     "tip3": "Đảm bảo đường dẫn tệp chỉ chứa ký tự tiếng Anh (tùy chọn)",
     "label": "Lỗi:",
-    "imageLoadFailed": "Không thể tải hình ảnh"
+    "imageLoadFailed": "Không thể tải hình ảnh",
+    "outputFileMissing": "Không tìm thấy tệp. Tệp có thể đã được di chuyển hoặc xóa.",
+    "openFileFailed": "Không thể mở tệp. Vui lòng thử lại.",
+    "revealFileFailed": "Không thể hiển thị tệp trong thư mục. Vui lòng thử lại."
   },
   "errorBoundary": {
     "title": "Đã xảy ra lỗi",

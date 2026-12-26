@@ -52,7 +52,9 @@
     "addToQueueWithMusic": "Tambahkan ke antrian ({{count}} lagu)",
     "addToQueueWithVideos": "Tambahkan ke antrian ({{count}} video)",
     "addToQueueNeedsVideo": "Tambahkan ke antrian (Pilih video diperlukan)",
-    "needsAtLeast2Videos": "Membutuhkan minimal 2 video"
+    "needsAtLeast2Videos": "Membutuhkan minimal 2 video",
+    "showInFolder": "Tampilkan di folder",
+    "openFile": "Buka file"
   },
   "labels": {
     "selectImage": "1. Selecionar Imagem (Opcional)",
@@ -244,7 +246,10 @@
     "tip2": "Coba restart aplikasi",
     "tip3": "Pastikan jalur file hanya berisi karakter bahasa Inggris (opsional)",
     "label": "Kesalahan:",
-    "imageLoadFailed": "Gagal memuat gambar"
+    "imageLoadFailed": "Gagal memuat gambar",
+    "outputFileMissing": "File tidak ditemukan. File mungkin telah dipindahkan atau dihapus.",
+    "openFileFailed": "File tidak dapat dibuka. Silakan coba lagi.",
+    "revealFileFailed": "File tidak dapat ditampilkan di foldernya. Silakan coba lagi."
   },
   "errorBoundary": {
     "title": "Terjadi kesalahan",

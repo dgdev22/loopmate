@@ -52,7 +52,9 @@
     "addToQueueWithMusic": "Zur Warteschlange hinzufügen ({{count}} Titel)",
     "addToQueueWithVideos": "Zur Warteschlange hinzufügen ({{count}} Videos)",
     "addToQueueNeedsVideo": "Zur Warteschlange hinzufügen (Video auswählen erforderlich)",
-    "needsAtLeast2Videos": "Mindestens 2 Videos erforderlich"
+    "needsAtLeast2Videos": "Mindestens 2 Videos erforderlich",
+    "showInFolder": "Im Ordner anzeigen",
+    "openFile": "Datei öffnen"
   },
   "labels": {
     "selectImage": "1. Bild auswählen (Optional)",
@@ -244,7 +246,10 @@
     "tip2": "Versuchen Sie, die App neu zu starten",
     "tip3": "Stellen Sie sicher, dass der Dateipfad nur englische Zeichen enthält (optional)",
     "label": "Fehler:",
-    "imageLoadFailed": "Bild konnte nicht geladen werden"
+    "imageLoadFailed": "Bild konnte nicht geladen werden",
+    "outputFileMissing": "Die Datei wurde nicht gefunden. Sie wurde möglicherweise verschoben oder gelöscht.",
+    "openFileFailed": "Die Datei konnte nicht geöffnet werden. Bitte erneut versuchen.",
+    "revealFileFailed": "Die Datei konnte nicht im Ordner angezeigt werden. Bitte erneut versuchen."
   },
   "errorBoundary": {
     "title": "Etwas ist schief gelaufen",

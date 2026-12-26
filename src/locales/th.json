@@ -52,7 +52,9 @@
     "addToQueueWithMusic": "เพิ่มในคิว ({{count}} แทร็ก)",
     "addToQueueWithVideos": "เพิ่มในคิว ({{count}} วิดีโอ)",
     "addToQueueNeedsVideo": "เพิ่มในคิว (ต้องเลือกวิดีโอ)",
-    "needsAtLeast2Videos": "ต้องการอย่างน้อย 2 วิดีโอ"
+    "needsAtLeast2Videos": "ต้องการอย่างน้อย 2 วิดีโอ",
+    "showInFolder": "แสดงในโฟลเดอร์",
+    "openFile": "เปิดไฟล์"
   },
   "labels": {
     "selectImage": "1. Selecionar Imagem (Opcional)",
@@ -244,7 +246,10 @@
     "tip2": "ลองรีสตาร์ทแอป",
     "tip3": "ตรวจสอบให้แน่ใจว่าเส้นทางไฟล์มีเฉพาะตัวอักษรภาษาอังกฤษ (ไม่บังคับ)",
     "label": "ข้อผิดพลาด:",
-    "imageLoadFailed": "โหลดรูปภาพไม่สำเร็จ"
+    "imageLoadFailed": "โหลดรูปภาพไม่สำเร็จ",
+    "outputFileMissing": "ไม่พบไฟล์ ไฟล์อาจถูกย้ายหรือลบแล้ว",
+    "openFileFailed": "ไม่สามารถเปิดไฟล์ได้ โปรดลองอีกครั้ง",
+    "revealFileFailed": "ไม่สามารถแสดงไฟล์ในโฟลเดอร์ได้ โปรดลองอีกครั้ง"
   },
   "errorBoundary": {
     "title": "เกิดข้อผิดพลาด",

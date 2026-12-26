@@ -17,6 +17,8 @@ import { calculateTimestamps } from "@/lib/timestampUtils"
 import confetti from 'canvas-confetti'
 import { useSettingsStore } from "@/store/useSettingsStore"
 import { useHistory } from "@/hooks/useHistory"
+import { usePersistentQueue } from "@/hooks/usePersistentQueue"
+import { ResumeModal } from "@/components/ResumeModal"
 import { Job, JobType, JobStatus } from "@/types"
 import { shouldHideDonation, initPlatformInfo } from "@/constants/env"
 // Note: window.electronAPI is typed globally in src/types/electronAPI.d.ts
@@ -51,7 +53,7 @@ export default function App() {
   const [enableFadeIn, setEnableFadeIn] = useState(false) // Fade in (start of each video)
   
   // Job queue management
-  const [jobs, setJobs] = useState<Job[]>([])
+  const { jobs, setJobs, ready: queueReady, interruptedCount, resolveRecovery } = usePersistentQueue()
   const [currentJobId, setCurrentJobId] = useState<string | null>(null)
   
   // Currently selected menu
@@ -95,10 +97,6 @@ export default function App() {
   // Donation UI visibility (hide in store builds, macOS, or dev mode)
   const [shouldHideDonationState, setShouldHideDonationState] = useState(false)
 
-  // Load settings and recover queue
-  const [, setShowResumeModal] = useState(false)
-  const [, setInterruptedTasks] = useState<Job[]>([])
-
   // Initialize platform info and check if donation UI should be hidden
   useEffect(() => {
     const checkDonationVisibility = async () => {
@@ -127,32 +125,6 @@ export default function App() {
           console.error('Failed to load language:', e)
         }
       }
-
-      // Load job queue (including crash recovery)
-      if (window.electronAPI?.getQueue) {
-        try {
-          const queueResult = await window.electronAPI.getQueue()
-          if (queueResult.queue && queueResult.queue.length > 0) {
-            // Find jobs in interrupted or waiting status
-            const recoverableTasks = queueResult.queue.filter(job => 
-              job.status === 'interrupted' || job.status === 'waiting'
-            )
-            
-            if (recoverableTasks.length > 0) {
-              setInterruptedTasks(recoverableTasks)
-              setShowResumeModal(true)
-              // Add to queue first (in interrupted status)
-              setJobs(queueResult.queue)
-            } else {
-              // If no recoverable tasks, just load
-              setJobs(queueResult.queue)
-            }
-          }
-        } catch (e) {
-          console.error('Failed to load queue:', e)
-        }
-      }
-
     }
     loadSettings()
   }, [])
@@ -385,7 +357,7 @@ export default function App() {
       cleanupProgress()
       cleanupError?.()
     }
-  }, [currentJobId])
+  }, [currentJobId, setJobs])
 
   // File selection handler (with type specification)
   const selectFile = async (setter: (path: string) => void, type: 'video' | 'image' | 'audio') => {
@@ -865,11 +837,11 @@ export default function App() {
 
   // Auto-process queue
   useEffect(() => {
-    if (!currentJobId && jobs.some(job => job.status === 'waiting')) {
+    if (queueReady && interruptedCount === 0 && !currentJobId && jobs.some(job => job.status === 'waiting')) {
       processNextJob()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [jobs, currentJobId])
+  }, [jobs, currentJobId, queueReady, interruptedCount])
   
   // Keyboard shortcuts
   useEffect(() => {
@@ -967,6 +939,12 @@ export default function App() {
     <>
       {!isE2E && <TermsModal onAccept={() => {}} />}
       {!isE2E && <OnboardingModal onComplete={() => {}} />}
+      <ResumeModal
+        open={queueReady && interruptedCount > 0}
+        taskCount={interruptedCount}
+        onResume={() => resolveRecovery(true)}
+        onCancel={() => resolveRecovery(false)}
+      />
       <div className="min-h-screen bg-slate-950 text-slate-50 font-sans flex flex-col">
       <header className="px-8 py-6 border-b border-slate-800">
         <div className="flex justify-between items-center">

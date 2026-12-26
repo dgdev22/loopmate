@@ -1,4 +1,9 @@
 // Job type definitions
+export type FileActionResult = {
+  success: boolean
+  error?: 'not-found' | 'open-failed' | 'reveal-failed'
+}
+
 export type JobType = 'music-video' | 'video-loop' | 'video-concat'
 export type JobStatus = 'waiting' | 'processing' | 'completed' | 'failed' | 'cancelled' | 'interrupted'
 

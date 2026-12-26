@@ -52,7 +52,9 @@
     "addToQueueWithMusic": "Aggiungi alla coda ({{count}} brani)",
     "addToQueueWithVideos": "Aggiungi alla coda ({{count}} video)",
     "addToQueueNeedsVideo": "Aggiungi alla coda (Selezione video richiesta)",
-    "needsAtLeast2Videos": "Sono necessari almeno 2 video"
+    "needsAtLeast2Videos": "Sono necessari almeno 2 video",
+    "showInFolder": "Mostra nella cartella",
+    "openFile": "Apri file"
   },
   "labels": {
     "selectImage": "1. Selecionar Imagem (Opcional)",
@@ -244,7 +246,10 @@
     "tip2": "Prova a riavviare l'app",
     "tip3": "Assicurati che il percorso del file contenga solo caratteri inglesi (opzionale)",
     "label": "Errore:",
-    "imageLoadFailed": "Impossibile caricare l'immagine"
+    "imageLoadFailed": "Impossibile caricare l'immagine",
+    "outputFileMissing": "File non trovato. Potrebbe essere stato spostato o eliminato.",
+    "openFileFailed": "Impossibile aprire il file. Riprova.",
+    "revealFileFailed": "Impossibile mostrare il file nella cartella. Riprova."
   },
   "errorBoundary": {
     "title": "Qualcosa è andato storto",

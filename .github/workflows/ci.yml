@@ -4,79 +4,12 @@ on:
   pull_request:
     branches: [main]
   push:
-    tags:
-      - 'v*'
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    
-    strategy:
-      matrix:
-        node-version: [20.x]
-    
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-      
-      - name: Setup Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ matrix.node-version }}
-          cache: 'npm'
-      
-      - name: Install dependencies
-        run: npm ci
-      
-      - name: Run linter
-        run: npm run lint
-      
-      - name: Run tests
-        run: npm test -- --passWithNoTests --coverage
-      
-      - name: Upload coverage reports
-        uses: codecov/codecov-action@v3
-        if: matrix.node-version == '20.x'
-        with:
-          files: ./coverage/coverage-final.json
-          fail_ci_if_error: false
-
-  build:
-    runs-on: ${{ matrix.os }}
-    needs: test
-    
-    strategy:
-      matrix:
-        # Use specific macOS version for better stability
-        os: [macos-14, windows-latest]
-        node-version: [20.x]
-    
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-      
-      - name: Setup Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ matrix.node-version }}
-          cache: 'npm'
-      
-      - name: Install dependencies
-        run: npm ci
-      
-      - name: Clean up temporary files (macOS only)
-        if: startsWith(matrix.os, 'macos')
-        run: |
-          # Clean up any existing DMG files that might cause conflicts
-          rm -f release/**/*.dmg || true
-          # Ensure sufficient disk space
-          df -h
-      
-      - name: Build application
-        run: npm run build
-        env:
-          CI: true
-          # Enable debug logging for DMG creation issues
-          DEBUG: electron-builder
-          DEBUG_DMG: true
-
+  quality:
+    uses: ./.github/workflows/quality.yml
