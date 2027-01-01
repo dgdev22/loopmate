@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { HistoryItem } from '@/types'
+import type { PublishVideo } from '@/lib/publishKit'
 import { Button } from "@/components/ui/button"
-import { History, Music, FileVideo, Plus, Trash2, X, ExternalLink, Repeat } from "lucide-react"
+import { History, Music, FileVideo, Plus, Trash2, X, ExternalLink, Repeat, FileText } from "lucide-react"
 import { CopyTimestampsButton } from "./CopyTimestampsButton"
 
 interface HistoryPanelProps {
@@ -9,9 +10,10 @@ interface HistoryPanelProps {
   onDeleteItem: (id: string) => void
   onClearHistory: () => void
   onExtendVideo?: (path: string) => void
+  onPreparePublish?: (video: PublishVideo) => void
 }
 
-export function HistoryPanel({ history, onDeleteItem, onClearHistory, onExtendVideo }: HistoryPanelProps) {
+export function HistoryPanel({ history, onDeleteItem, onClearHistory, onExtendVideo, onPreparePublish }: HistoryPanelProps) {
   const { t, i18n } = useTranslation()
 
   // Format duration in milliseconds to human-readable string
@@ -86,7 +88,7 @@ export function HistoryPanel({ history, onDeleteItem, onClearHistory, onExtendVi
               <div className="flex items-start justify-between mb-2">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
-                    {item.type === 'music-video' ? <Music className="w-3 h-3 text-emerald-400" /> : 
+                    {(item.type === 'music-video' || item.type === 'creator-audio') ? <Music className="w-3 h-3 text-emerald-400" /> :
                      item.type === 'video-loop' ? <FileVideo className="w-3 h-3 text-blue-400" /> :
                      <Plus className="w-3 h-3 text-purple-400" />}
                     <span className="text-sm font-medium text-slate-200 truncate">{item.name}</span>
@@ -145,14 +147,14 @@ export function HistoryPanel({ history, onDeleteItem, onClearHistory, onExtendVi
                       variant="ghost"
                       className="w-full text-emerald-400 hover:text-emerald-300 hover:bg-emerald-950 h-8 text-xs"
                       onClick={async () => {
-                        await window.electronAPI.openFile?.(item.outputFile!)
+                        await window.electronAPI?.openFile?.(item.outputFile!)
                       }}
                     >
                       <ExternalLink className="w-3 h-3 mr-1" />
                       {typeof item.outputFile === 'string' ? item.outputFile.split(/[/\\]/).pop() : 'Output File'}
                     </Button>
                     
-                    {typeof item.outputFile === 'string' && onExtendVideo && (
+                    {item.type !== 'creator-audio' && typeof item.outputFile === 'string' && onExtendVideo && (
                       <Button
                         size="sm"
                         variant="ghost"
@@ -161,6 +163,14 @@ export function HistoryPanel({ history, onDeleteItem, onClearHistory, onExtendVi
                       >
                         <Repeat className="w-3 h-3 mr-1" />
                         {t('loopPresets.extendOutput')}
+                      </Button>
+                    )}
+
+                    {item.type !== 'creator-audio' && typeof item.outputFile === 'string' && onPreparePublish && (
+                      <Button variant="ghost" size="sm" data-testid="history-publish-open"
+                        className="w-full text-amber-300 hover:bg-amber-950"
+                        onClick={() => onPreparePublish({ name: item.name, outputFile: item.outputFile!, timestampText: item.timestampText })}>
+                        <FileText className="w-3 h-3 mr-1" />{t('publish.title')} <span className="text-xs text-amber-300">Pro</span>
                       </Button>
                     )}
 

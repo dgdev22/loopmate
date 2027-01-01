@@ -23,7 +23,23 @@
     "batchCount": "{{tracks}} 首曲目 → {{count}} 个视频",
     "queueVideos": "将 {{count}} 个视频加入队列",
     "batchQueued": "已将 {{count}} 个视频加入队列。",
+    "audio": {
+      "title": "长时间音频导出",
+      "description": "按当前曲目顺序重复或裁剪至目标时长，无需视频。视频转场设置不适用。",
+      "tracks": "上方已选 {{count}} 首曲目",
+      "minutes": "目标分钟数（1–720）",
+      "format": "音频格式",
+      "outputHint": "192 kbps · 保存到第一首曲目所在文件夹。临时文件需要额外磁盘空间。",
+      "jobName": "BGM · {{minutes}} 分钟 · {{format}}",
+      "queue": "将音频导出加入队列",
+      "queued": "音频导出已加入队列。",
+      "minutesValue": "{{count}} 分钟",
+      "lockedHint": "无需渲染视频，即可制作数小时音频。"
+    },
     "errors": {
+      "processingError": "音频导出失败。请检查音频文件和可用磁盘空间。",
+      "cancelled": "音频导出已取消。",
+      "busy": "另一项媒体任务正在运行。",
       "notEntitled": "此版本无法使用创作者工具。",
       "invalidInput": "请检查模板名称、设置或分组大小。",
       "missingFile": "媒体文件不存在、无法读取或不受支持。",
@@ -331,5 +347,33 @@
   },
   "history": {
     "duration": "执行时间"
+  },
+  "publish": {
+    "title": "YouTube 发布准备",
+    "intro": "为手动上传准备草稿。不上传视频；请仅使用您有权使用的素材。",
+    "locked": "发布准备需要 Pro。",
+    "videoTitle": "视频标题",
+    "description": "说明",
+    "chapters": "章节",
+    "chaptersHint": "章节将附加到说明末尾。",
+    "chapterWarning": "请检查章节：从 00:00 开始，至少包含 3 个递增时间戳，每章至少 10 秒。",
+    "tags": "标签（逗号分隔）",
+    "privacy": "预期可见性",
+    "private": "私享",
+    "unlisted": "不公开列出",
+    "public": "公开",
+    "copyTitle": "复制标题",
+    "copyDescription": "复制说明",
+    "exportText": "保存 TXT",
+    "exportJson": "保存 JSON",
+    "saved": "已保存 {{file}}",
+    "copied": "已复制到剪贴板",
+    "copyFailed": "无法复制到剪贴板。",
+    "validation": {
+      "title": "请输入 1–100 个字符的标题，不含无效字符。",
+      "description": "说明与章节合计不能超过 5,000 个 UTF-8 字节，且不能含无效字符。",
+      "tags": "标签总计不超过 500 个字符，每个不超过 100 个字符。",
+      "privacy": "请选择有效的可见性。"
+    }
   }
 }

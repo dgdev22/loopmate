@@ -13,7 +13,9 @@ import { UpdateNotification } from "@/components/UpdateNotification"
 import { ErrorModal } from "@/components/ErrorModal"
 import { RightPanel } from "@/components/RightPanel"
 import { CreatorTemplates } from "@/components/CreatorTemplates"
-import type { CreatorJobDraft, CreatorTemplate } from "@/types/creator"
+import { PublishKitDialog } from "@/components/PublishKitDialog"
+import type { PublishVideo } from "@/lib/publishKit"
+import type { CreatorAudioJobDraft, CreatorJobDraft, CreatorTemplate } from "@/types/creator"
 import { createQueuedJobs, restoreQueue, snapshotQueue } from "@/lib/queueState"
 import { ToastContainer, Toast } from "@/components/Toast"
 import { calculateTimestamps, formatTimestamp } from "@/lib/timestampUtils"
@@ -31,6 +33,7 @@ export default function App() {
   const isE2E = import.meta.env.VITE_E2E === '1'
   const { fileExtensions, loadFileExtensions } = useSettingsStore()
   const [progress, setProgress] = useState(0)
+  const [publishVideo, setPublishVideo] = useState<PublishVideo | null>(null)
 
   // State management
   const [loopFile, setLoopFile] = useState<string | null>(null)
@@ -336,7 +339,7 @@ export default function App() {
   const extractInputFiles = (job: Job): string[] => {
     const inputFiles: string[] = []
     
-    if (job.type === 'music-video') {
+    if (job.type === 'music-video' || job.type === 'creator-audio') {
       if (job.params.imagePath) inputFiles.push(job.params.imagePath)
       const audioPath = job.params.audioPath
       if (Array.isArray(audioPath)) {
@@ -645,7 +648,7 @@ export default function App() {
     setMusicFadeOutDuration(template.fadeOutDuration)
   }
 
-  const queueCreatorBatch = (drafts: CreatorJobDraft[]) => {
+  const queueCreatorBatch = (drafts: (CreatorJobDraft | CreatorAudioJobDraft)[]) => {
     addJobs(drafts)
   }
 
@@ -731,6 +734,17 @@ export default function App() {
           console.error('Invalid result type:', typeof result, result)
           result = String(result) // Convert to string as fallback
         }
+      } else if (nextJob.type === 'creator-audio') {
+        if (!window.electronAPI?.renderCreatorAudio) throw new Error(t('creator.errors.processingError'))
+        const params = nextJob.params
+        if (!Array.isArray(params.audioPath) || !params.targetSeconds || !params.outputFormat) {
+          throw new Error(t('creator.errors.invalidInput'))
+        }
+        const response = await window.electronAPI.renderCreatorAudio({
+          audioPaths: params.audioPath, targetSeconds: params.targetSeconds, format: params.outputFormat
+        })
+        if (!response.ok) throw new Error(t(`creator.errors.${response.error}`))
+        result = response.value
       } else if (nextJob.type === 'video-loop') {
         if (!window.electronAPI?.processVideo) {
           throw new Error('Electron API not available')
@@ -783,7 +797,9 @@ export default function App() {
         duration: jobDuration,  // Add execution time
         params: {
           iterations: nextJob.params.iterations,
-          imageUsed: !!nextJob.params.imagePath
+          imageUsed: !!nextJob.params.imagePath,
+          targetSeconds: nextJob.params.targetSeconds,
+          outputFormat: nextJob.params.outputFormat
         },
         timestampText: generatedTimestamps || nextJob.timestampText // Use generated or preserve existing
       })
@@ -819,10 +835,13 @@ export default function App() {
       }, 250)
       
       // Completion notification
-      await window.electronAPI.showNotification?.({
-        title: t('notifications.jobCompleted'),
-        body: t('notifications.jobCompletedBody', { jobName: nextJob.name })
-      })
+      // Notification failures must not turn a successfully rendered output into a failed job.
+      try {
+        await window.electronAPI.showNotification?.({
+          title: t('notifications.jobCompleted'),
+          body: t('notifications.jobCompletedBody', { jobName: nextJob.name })
+        })
+      } catch (error) { console.warn('Completion notification failed:', error) }
       
       // Toast notification
       showToast({
@@ -869,7 +888,9 @@ export default function App() {
         duration: failDuration,  // Add execution time
         params: {
           iterations: nextJob.params.iterations,
-          imageUsed: !!nextJob.params.imagePath
+          imageUsed: !!nextJob.params.imagePath,
+          targetSeconds: nextJob.params.targetSeconds,
+          outputFormat: nextJob.params.outputFormat
         },
         timestampText: nextJob.timestampText // Preserve timestamps even on failure
       })
@@ -915,6 +936,7 @@ export default function App() {
   // Keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (publishVideo) return // Let the dialog handle its own keys, including Escape.
       // Cmd/Ctrl + O: Open file
       if ((e.metaKey || e.ctrlKey) && e.key === 'o') {
         e.preventDefault()
@@ -954,7 +976,7 @@ export default function App() {
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedMenu, audioFiles, loopFile, iterations, loopVideoDuration, enableMusicPadding, musicPaddingDuration, enableMusicFadeOut, musicFadeOutDuration, videoFiles, enablePadding, paddingDuration, enableFadeOut, fadeOutDuration, enableFadeIn, currentJobId])
+  }, [publishVideo, selectedMenu, audioFiles, loopFile, iterations, loopVideoDuration, enableMusicPadding, musicPaddingDuration, enableMusicFadeOut, musicFadeOutDuration, videoFiles, enablePadding, paddingDuration, enableFadeOut, fadeOutDuration, enableFadeIn, currentJobId])
 
   const handleLoopProcess = () => {
     if (!loopFile || !isValidLoopIterations(iterations)) return
@@ -1895,10 +1917,13 @@ export default function App() {
           onDeleteHistoryItem={deleteHistoryItem}
           onClearHistory={clearHistory}
           onExtendVideo={extendOutput}
+          onPreparePublish={setPublishVideo}
         />
       </main>
 
       
+      {publishVideo && <PublishKitDialog video={publishVideo} onClose={() => setPublishVideo(null)} />}
+
       {/* Bottom progress area - show currently processing job */}
       {currentJobId && (
         <div className="fixed bottom-0 left-0 right-0 bg-gradient-to-t from-slate-900 via-slate-900 to-transparent border-t border-slate-800 backdrop-blur-lg z-50">

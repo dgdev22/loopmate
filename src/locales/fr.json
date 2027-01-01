@@ -23,7 +23,23 @@
     "batchCount": "{{tracks}} piste(s) → {{count}} vidéo(s)",
     "queueVideos": "Mettre {{count}} vidéo(s) en file",
     "batchQueued": "{{count}} vidéo(s) mises en file.",
+    "audio": {
+      "title": "Export audio longue durée",
+      "description": "Répète ou coupe la liste actuelle dans son ordre jusqu’à la durée souhaitée, sans vidéo. Les transitions vidéo ne sont pas appliquées.",
+      "tracks": "{{count}} pistes sélectionnées ci-dessus",
+      "minutes": "Durée cible en minutes (1–720)",
+      "format": "Format audio",
+      "outputHint": "192 kbps · enregistré à côté de la première piste. Les fichiers temporaires nécessitent de l’espace disque.",
+      "jobName": "BGM · {{minutes}} min · {{format}}",
+      "queue": "Ajouter l’export audio à la file",
+      "queued": "Export audio ajouté à la file.",
+      "minutesValue": "{{count}} min",
+      "lockedHint": "Créez des heures d’audio sans générer de vidéo."
+    },
     "errors": {
+      "processingError": "Échec de l’export audio. Vérifiez les fichiers et l’espace disponible.",
+      "cancelled": "Export audio annulé.",
+      "busy": "Un autre traitement est en cours.",
       "notEntitled": "Les outils ne sont pas disponibles dans cette version.",
       "invalidInput": "Vérifiez le nom, les réglages ou la taille du groupe.",
       "missingFile": "Un fichier est manquant, illisible ou non pris en charge.",
@@ -331,5 +347,33 @@
   },
   "history": {
     "duration": "Durée"
+  },
+  "publish": {
+    "title": "Préparation YouTube",
+    "intro": "Préparez un brouillon pour une mise en ligne manuelle. Aucune vidéo n’est envoyée ; utilisez uniquement des contenus dont vous détenez les droits.",
+    "locked": "La préparation nécessite Pro.",
+    "videoTitle": "Titre de la vidéo",
+    "description": "Description",
+    "chapters": "Chapitres",
+    "chaptersHint": "Les chapitres sont ajoutés à la fin de la description.",
+    "chapterWarning": "Vérifiez les chapitres : commencez à 00:00, avec au moins 3 repères croissants et 10 secondes minimum par chapitre.",
+    "tags": "Tags (séparés par des virgules)",
+    "privacy": "Visibilité prévue",
+    "private": "Privée",
+    "unlisted": "Non répertoriée",
+    "public": "Publique",
+    "copyTitle": "Copier le titre",
+    "copyDescription": "Copier la description",
+    "exportText": "Enregistrer TXT",
+    "exportJson": "Enregistrer JSON",
+    "saved": "{{file}} enregistré",
+    "copied": "Copié dans le presse-papiers",
+    "copyFailed": "Impossible de copier dans le presse-papiers.",
+    "validation": {
+      "title": "Saisissez un titre de 1 à 100 caractères sans caractères invalides.",
+      "description": "La description et les chapitres doivent tenir dans 5 000 octets UTF-8 sans caractères invalides.",
+      "tags": "Les tags sont limités à 500 caractères au total et 100 par tag.",
+      "privacy": "Sélectionnez une visibilité valide."
+    }
   }
 }

@@ -23,7 +23,23 @@
     "batchCount": "{{tracks}} bài → {{count}} video",
     "queueVideos": "Đưa {{count}} video vào hàng đợi",
     "batchQueued": "Đã đưa {{count}} video vào hàng đợi.",
+    "audio": {
+      "title": "Xuất âm thanh dài",
+      "description": "Lặp lại hoặc cắt danh sách nhạc theo thứ tự hiện tại đến thời lượng mục tiêu, không cần video. Không áp dụng chuyển cảnh video.",
+      "tracks": "Đã chọn {{count}} bản nhạc ở trên",
+      "minutes": "Số phút mục tiêu (1–720)",
+      "format": "Định dạng âm thanh",
+      "outputHint": "192 kbps · lưu cạnh bản nhạc đầu tiên. Cần thêm dung lượng đĩa cho tệp tạm.",
+      "jobName": "BGM · {{minutes}} phút · {{format}}",
+      "queue": "Thêm xuất âm thanh vào hàng đợi",
+      "queued": "Đã thêm xuất âm thanh vào hàng đợi.",
+      "minutesValue": "{{count}} phút",
+      "lockedHint": "Tạo âm thanh dài nhiều giờ mà không cần kết xuất video."
+    },
     "errors": {
+      "processingError": "Xuất âm thanh thất bại. Kiểm tra tệp âm thanh và dung lượng đĩa.",
+      "cancelled": "Đã hủy xuất âm thanh.",
+      "busy": "Một tác vụ khác đang chạy.",
       "notEntitled": "Công cụ không khả dụng trong phiên bản này.",
       "invalidInput": "Kiểm tra tên, cài đặt hoặc kích thước nhóm.",
       "missingFile": "Tệp phương tiện bị thiếu, không đọc được hoặc không được hỗ trợ.",
@@ -337,5 +353,33 @@
   },
   "history": {
     "duration": "Thời gian"
+  },
+  "publish": {
+    "title": "Chuẩn bị đăng YouTube",
+    "intro": "Soạn bản nháp để tải lên thủ công. Video không được tải lên; chỉ sử dụng nội dung bạn có quyền sử dụng.",
+    "locked": "Chuẩn bị đăng cần Pro.",
+    "videoTitle": "Tiêu đề video",
+    "description": "Mô tả",
+    "chapters": "Chương",
+    "chaptersHint": "Các chương được thêm vào cuối mô tả.",
+    "chapterWarning": "Kiểm tra chương: bắt đầu từ 00:00, có ít nhất 3 mốc thời gian tăng dần và mỗi chương ít nhất 10 giây.",
+    "tags": "Thẻ (phân cách bằng dấu phẩy)",
+    "privacy": "Chế độ hiển thị dự kiến",
+    "private": "Riêng tư",
+    "unlisted": "Không công khai",
+    "public": "Công khai",
+    "copyTitle": "Sao chép tiêu đề",
+    "copyDescription": "Sao chép mô tả",
+    "exportText": "Lưu TXT",
+    "exportJson": "Lưu JSON",
+    "saved": "Đã lưu {{file}}",
+    "copied": "Đã sao chép vào bộ nhớ tạm",
+    "copyFailed": "Không thể sao chép.",
+    "validation": {
+      "title": "Nhập tiêu đề 1–100 ký tự, không có ký tự không hợp lệ.",
+      "description": "Mô tả và chương tối đa 5.000 byte UTF-8, không có ký tự không hợp lệ.",
+      "tags": "Thẻ tối đa 500 ký tự tổng cộng và 100 ký tự mỗi thẻ.",
+      "privacy": "Chọn chế độ hiển thị hợp lệ."
+    }
   }
 }

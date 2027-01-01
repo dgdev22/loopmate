@@ -23,7 +23,23 @@
     "batchCount": "{{tracks}} pista(s) → {{count}} vídeo(s)",
     "queueVideos": "Añadir {{count}} vídeo(s) a la cola",
     "batchQueued": "Se añadieron {{count}} vídeo(s) a la cola.",
+    "audio": {
+      "title": "Exportación de audio largo",
+      "description": "Repite o recorta la lista actual en orden hasta la duración deseada, sin vídeo. No se aplican las transiciones de vídeo.",
+      "tracks": "{{count}} pistas seleccionadas arriba",
+      "minutes": "Minutos objetivo (1–720)",
+      "format": "Formato de audio",
+      "outputHint": "192 kbps · se guarda junto a la primera pista. Los archivos temporales requieren espacio adicional.",
+      "jobName": "BGM · {{minutes}} min · {{format}}",
+      "queue": "Añadir exportación de audio a la cola",
+      "queued": "Exportación añadida a la cola.",
+      "minutesValue": "{{count}} min",
+      "lockedHint": "Crea horas de audio sin procesar vídeo."
+    },
     "errors": {
+      "processingError": "Error al exportar audio. Comprueba los archivos y el espacio disponible.",
+      "cancelled": "Exportación cancelada.",
+      "busy": "Hay otro procesamiento en curso.",
       "notEntitled": "Las herramientas no están disponibles en esta versión.",
       "invalidInput": "Comprueba el nombre, los ajustes o el tamaño del grupo.",
       "missingFile": "Falta un archivo multimedia, no se puede leer o no es compatible.",
@@ -331,5 +347,33 @@
   },
   "history": {
     "duration": "Duración"
+  },
+  "publish": {
+    "title": "Preparación para YouTube",
+    "intro": "Prepara un borrador para subirlo manualmente. No se sube ningún vídeo; utiliza material del que tengas derechos.",
+    "locked": "La preparación requiere Pro.",
+    "videoTitle": "Título del vídeo",
+    "description": "Descripción",
+    "chapters": "Capítulos",
+    "chaptersHint": "Los capítulos se añaden al final de la descripción.",
+    "chapterWarning": "Revisa los capítulos: empieza en 00:00, incluye al menos 3 marcas ascendentes y deja 10 segundos como mínimo por capítulo.",
+    "tags": "Etiquetas (separadas por comas)",
+    "privacy": "Visibilidad prevista",
+    "private": "Privado",
+    "unlisted": "Oculto",
+    "public": "Público",
+    "copyTitle": "Copiar título",
+    "copyDescription": "Copiar descripción",
+    "exportText": "Guardar TXT",
+    "exportJson": "Guardar JSON",
+    "saved": "Guardado: {{file}}",
+    "copied": "Copiado al portapapeles",
+    "copyFailed": "No se pudo copiar al portapapeles.",
+    "validation": {
+      "title": "Escribe un título de 1–100 caracteres sin caracteres no válidos.",
+      "description": "La descripción y los capítulos deben ocupar como máximo 5.000 bytes UTF-8 sin caracteres no válidos.",
+      "tags": "Las etiquetas deben sumar como máximo 500 caracteres y tener hasta 100 cada una.",
+      "privacy": "Selecciona una visibilidad válida."
+    }
   }
 }

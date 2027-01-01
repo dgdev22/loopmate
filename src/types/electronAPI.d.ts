@@ -1,5 +1,7 @@
 import type { Job } from './index.js'
-import type { CreatorJobDraft, CreatorResult, CreatorTemplate, CreatorTemplateDraft, ProAccess } from './creator.js'
+import type { CreatorAudioInput, CreatorJobDraft, CreatorResult, CreatorTemplate, CreatorTemplateDraft, ProAccess } from './creator.js'
+
+import type { PublishDraft, PublishFormat, PublishMetadata } from '../lib/publishKit.js'
 
 export {}
 
@@ -43,6 +45,9 @@ declare global {
 
       // Creator workflow
       getCreatorAccess: () => Promise<ProAccess>
+      prepareCreatorPublish: (draft: PublishDraft) => Promise<CreatorResult<PublishMetadata>>
+      exportCreatorPublish: (draft: PublishDraft, format: PublishFormat) => Promise<CreatorResult<string>>
+      renderCreatorAudio: (input: CreatorAudioInput) => Promise<CreatorResult<string>>
       listCreatorTemplates: () => Promise<CreatorResult<CreatorTemplate[]>>
       saveCreatorTemplate: (draft: CreatorTemplateDraft) => Promise<CreatorResult<CreatorTemplate[]>>
       loadCreatorTemplate: (id: string) => Promise<CreatorResult<CreatorTemplate>>

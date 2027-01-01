@@ -55,6 +55,20 @@
 ### 🎥 YouTube Timestamps
 LoopMate automatically generates chapter timestamps when you merge multiple songs
 
+### Creator automation (development preview — not yet sold)
+
+The released free tools remain free and the source remains MIT licensed.
+The next optional Pro workflow is currently available only in an unpackaged
+development build: reusable creator templates, grouped batch video jobs,
+long audio-only exports as MP3 or M4A (1, 3, 10 hours or a custom target),
+and a publishing kit for completed videos (edit title, description, chapters,
+tags, intended visibility; copy or save TXT/JSON). The kit prepares a local
+draft for manual upload, and never uploads the video or requires a Google account.
+All media processing stays on your computer. No Store purchase or account
+is required for existing free editing, and live Pro purchases are not yet
+implemented. See [the creator roadmap](docs/creator-roadmap.md) for status
+and release gates.
+
 ### 📺 Watch It in Action
 See how easy it is to create a playlist with 6 songs in just 19 seconds:
 

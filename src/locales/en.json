@@ -23,7 +23,23 @@
     "batchCount": "{{tracks}} track(s) → {{count}} video(s)",
     "queueVideos": "Queue {{count}} video(s)",
     "batchQueued": "Queued {{count}} video(s).",
+    "audio": {
+      "title": "Long audio export",
+      "description": "Repeat or trim the current ordered track list to a target length, without video. Video transition settings do not apply.",
+      "tracks": "{{count}} tracks selected above",
+      "minutes": "Target minutes (1–720)",
+      "format": "Audio format",
+      "outputHint": "192 kbps · saved beside the first track. Temporary files require extra disk space.",
+      "jobName": "BGM · {{minutes}} min · {{format}}",
+      "queue": "Queue audio export",
+      "queued": "Audio export added to the queue.",
+      "minutesValue": "{{count}} min",
+      "lockedHint": "Create hours of audio without rendering a video."
+    },
     "errors": {
+      "processingError": "Audio export failed. Check the audio files and available disk space.",
+      "cancelled": "Audio export cancelled.",
+      "busy": "Another media job is running.",
       "notEntitled": "Creator tools are not available in this build.",
       "invalidInput": "Check the template name, settings or group size.",
       "missingFile": "A media file is missing, unreadable, or unsupported.",
@@ -455,6 +471,34 @@
     "addToQueue": "Add to Queue",
     "cancel": "Cancel",
     "settings": "Settings"
+  },
+  "publish": {
+    "title": "YouTube publishing kit",
+    "intro": "Prepare a draft for manual upload. No video is uploaded; use material you have rights to.",
+    "locked": "Publishing kit requires Pro.",
+    "videoTitle": "Video title",
+    "description": "Description",
+    "chapters": "Chapters",
+    "chaptersHint": "Chapters are appended to the description.",
+    "chapterWarning": "Review chapters: start at 00:00, include at least 3 ascending timestamps, and allow at least 10 seconds per chapter.",
+    "tags": "Tags (comma-separated)",
+    "privacy": "Intended visibility",
+    "private": "Private",
+    "unlisted": "Unlisted",
+    "public": "Public",
+    "copyTitle": "Copy title",
+    "copyDescription": "Copy description",
+    "exportText": "Save TXT",
+    "exportJson": "Save JSON",
+    "saved": "Saved {{file}}",
+    "copied": "Copied to clipboard",
+    "copyFailed": "Could not copy to clipboard.",
+    "validation": {
+      "title": "Enter a title of 1–100 characters without invalid characters.",
+      "description": "Description and chapters must fit within 5,000 UTF-8 bytes and contain no invalid characters.",
+      "tags": "Tags must fit within 500 characters in total and 100 per tag.",
+      "privacy": "Select a valid visibility."
+    }
   }
 }
 

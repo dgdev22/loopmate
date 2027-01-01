@@ -23,7 +23,23 @@
     "batchCount": "{{tracks}} Titel → {{count}} Video(s)",
     "queueVideos": "{{count}} Video(s) einreihen",
     "batchQueued": "{{count}} Video(s) eingereiht.",
+    "audio": {
+      "title": "Langer Audioexport",
+      "description": "Wiederholt oder kürzt die aktuelle Titelliste in ihrer Reihenfolge auf die Zieldauer, ohne Video. Videoübergänge gelten nicht.",
+      "tracks": "{{count}} ausgewählte Titel oben",
+      "minutes": "Zielzeit in Minuten (1–720)",
+      "format": "Audioformat",
+      "outputHint": "192 kbps · neben dem ersten Titel gespeichert. Temporäre Dateien benötigen zusätzlichen Speicherplatz.",
+      "jobName": "BGM · {{minutes}} Min. · {{format}}",
+      "queue": "Audioexport zur Warteschlange",
+      "queued": "Audioexport hinzugefügt.",
+      "minutesValue": "{{count}} Min.",
+      "lockedHint": "Erstelle stundenlange Audiodateien ohne Videorendering."
+    },
     "errors": {
+      "processingError": "Audioexport fehlgeschlagen. Prüfe Audiodateien und freien Speicher.",
+      "cancelled": "Audioexport abgebrochen.",
+      "busy": "Ein anderer Medienauftrag läuft.",
       "notEntitled": "Die Creator-Werkzeuge sind in dieser Version nicht verfügbar.",
       "invalidInput": "Prüfe den Namen, die Einstellungen oder Gruppengröße.",
       "missingFile": "Eine Mediendatei fehlt, ist nicht lesbar oder wird nicht unterstützt.",
@@ -337,5 +353,33 @@
   },
   "history": {
     "duration": "Dauer"
+  },
+  "publish": {
+    "title": "YouTube-Veröffentlichung vorbereiten",
+    "intro": "Erstelle einen Entwurf für den manuellen Upload. Es wird kein Video hochgeladen; nutze nur Inhalte, für die du Rechte hast.",
+    "locked": "Die Veröffentlichungsvorbereitung erfordert Pro.",
+    "videoTitle": "Videotitel",
+    "description": "Beschreibung",
+    "chapters": "Kapitel",
+    "chaptersHint": "Kapitel werden an die Beschreibung angehängt.",
+    "chapterWarning": "Prüfe die Kapitel: beginne bei 00:00, mindestens 3 aufsteigende Zeitmarken und mindestens 10 Sekunden pro Kapitel.",
+    "tags": "Tags (durch Kommas getrennt)",
+    "privacy": "Geplante Sichtbarkeit",
+    "private": "Privat",
+    "unlisted": "Nicht gelistet",
+    "public": "Öffentlich",
+    "copyTitle": "Titel kopieren",
+    "copyDescription": "Beschreibung kopieren",
+    "exportText": "TXT speichern",
+    "exportJson": "JSON speichern",
+    "saved": "{{file}} gespeichert",
+    "copied": "In die Zwischenablage kopiert",
+    "copyFailed": "Kopieren fehlgeschlagen.",
+    "validation": {
+      "title": "Gib einen Titel mit 1–100 Zeichen ohne ungültige Zeichen ein.",
+      "description": "Beschreibung und Kapitel dürfen zusammen höchstens 5.000 UTF-8-Bytes enthalten, ohne ungültige Zeichen.",
+      "tags": "Tags dürfen insgesamt 500 Zeichen und 100 Zeichen pro Tag nicht überschreiten.",
+      "privacy": "Wähle eine gültige Sichtbarkeit."
+    }
   }
 }

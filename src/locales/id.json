@@ -23,7 +23,23 @@
     "batchCount": "{{tracks}} lagu → {{count}} video",
     "queueVideos": "Tambahkan {{count}} video ke antrean",
     "batchQueued": "{{count}} video ditambahkan ke antrean.",
+    "audio": {
+      "title": "Ekspor audio panjang",
+      "description": "Ulangi atau potong daftar lagu sesuai urutan hingga durasi target, tanpa video. Pengaturan transisi video tidak berlaku.",
+      "tracks": "{{count}} trek dipilih di atas",
+      "minutes": "Target menit (1–720)",
+      "format": "Format audio",
+      "outputHint": "192 kbps · disimpan di folder trek pertama. File sementara membutuhkan ruang disk tambahan.",
+      "jobName": "BGM · {{minutes}} menit · {{format}}",
+      "queue": "Tambahkan ekspor audio ke antrean",
+      "queued": "Ekspor audio ditambahkan ke antrean.",
+      "minutesValue": "{{count}} menit",
+      "lockedHint": "Buat audio berdurasi berjam-jam tanpa merender video."
+    },
     "errors": {
+      "processingError": "Ekspor audio gagal. Periksa file dan ruang disk yang tersedia.",
+      "cancelled": "Ekspor audio dibatalkan.",
+      "busy": "Tugas media lain sedang berjalan.",
       "notEntitled": "Alat kreator tidak tersedia dalam versi ini.",
       "invalidInput": "Periksa nama, pengaturan, atau ukuran grup.",
       "missingFile": "File media hilang, tidak dapat dibaca, atau tidak didukung.",
@@ -337,5 +353,33 @@
   },
   "history": {
     "duration": "Durasi"
+  },
+  "publish": {
+    "title": "Persiapan publikasi YouTube",
+    "intro": "Siapkan draf untuk unggah manual. Tidak ada video yang diunggah; gunakan hanya materi yang haknya Anda miliki.",
+    "locked": "Persiapan publikasi memerlukan Pro.",
+    "videoTitle": "Judul video",
+    "description": "Deskripsi",
+    "chapters": "Bab",
+    "chaptersHint": "Bab ditambahkan di akhir deskripsi.",
+    "chapterWarning": "Periksa bab: mulai dari 00:00, sertakan minimal 3 penanda waktu berurutan dan minimal 10 detik per bab.",
+    "tags": "Tag (dipisahkan koma)",
+    "privacy": "Visibilitas yang diinginkan",
+    "private": "Pribadi",
+    "unlisted": "Tidak tercantum",
+    "public": "Publik",
+    "copyTitle": "Salin judul",
+    "copyDescription": "Salin deskripsi",
+    "exportText": "Simpan TXT",
+    "exportJson": "Simpan JSON",
+    "saved": "{{file}} disimpan",
+    "copied": "Disalin ke clipboard",
+    "copyFailed": "Gagal menyalin.",
+    "validation": {
+      "title": "Masukkan judul 1–100 karakter tanpa karakter yang tidak valid.",
+      "description": "Deskripsi dan bab harus maksimal 5.000 byte UTF-8 tanpa karakter tidak valid.",
+      "tags": "Tag maksimal 500 karakter total dan 100 per tag.",
+      "privacy": "Pilih visibilitas yang valid."
+    }
   }
 }

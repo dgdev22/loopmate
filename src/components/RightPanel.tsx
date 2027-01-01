@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Job, HistoryItem } from '@/types'
+import type { PublishVideo } from '@/lib/publishKit'
 import { List, History } from "lucide-react"
 import { JobQueuePanel } from "./JobQueuePanel"
 import { HistoryPanel } from "./HistoryPanel"
@@ -16,6 +17,7 @@ interface RightPanelProps {
   onDeleteHistoryItem: (id: string) => void
   onClearHistory: () => void
   onExtendVideo?: (path: string) => void
+  onPreparePublish?: (video: PublishVideo) => void
 }
 
 // Tab button style helper
@@ -84,7 +86,8 @@ export function RightPanel({
   onResumeJob,
   onDeleteHistoryItem,
   onClearHistory,
-  onExtendVideo
+  onExtendVideo,
+  onPreparePublish
 }: RightPanelProps) {
   const { t } = useTranslation()
   const [view, setView] = useState<ViewType>('queue')
@@ -137,6 +140,7 @@ export function RightPanel({
               onRemoveJob={onRemoveJob}
               onResumeJob={onResumeJob}
               onExtendVideo={onExtendVideo}
+              onPreparePublish={onPreparePublish}
             />
           )}
 
@@ -146,6 +150,7 @@ export function RightPanel({
               onDeleteItem={onDeleteHistoryItem}
               onClearHistory={onClearHistory}
               onExtendVideo={onExtendVideo}
+              onPreparePublish={onPreparePublish}
             />
           )}
         </div>

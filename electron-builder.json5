@@ -26,7 +26,7 @@
       }
     ],
     "icon": "build/icon.icns",
-    "artifactName": "${productName}-Mac-${version}.${ext}",
+    "artifactName": "${productName}-Mac-${version}-${arch}.${ext}",
     "category": "public.app-category.utilities"
   },
   // DMG 빌드 설정 - CI 환경에서 hdiutil 오류 방지

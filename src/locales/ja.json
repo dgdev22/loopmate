@@ -23,7 +23,23 @@
     "batchCount": "{{tracks}} 曲 → {{count}} 本",
     "queueVideos": "{{count}} 本をキューに追加",
     "batchQueued": "{{count}} 本をキューに追加しました。",
+    "audio": {
+      "title": "長時間オーディオ出力",
+      "description": "現在の曲順を保って繰り返し、指定時間に調整します。動画の切り替え設定は適用されません。",
+      "tracks": "上で選択した曲：{{count}}曲",
+      "minutes": "目標時間（分、1～720）",
+      "format": "オーディオ形式",
+      "outputHint": "192 kbps · 最初の曲と同じフォルダーに保存します。一時ファイル用の空き容量が必要です。",
+      "jobName": "BGM · {{minutes}}分 · {{format}}",
+      "queue": "オーディオ出力をキューに追加",
+      "queued": "オーディオ出力をキューに追加しました。",
+      "minutesValue": "{{count}}分",
+      "lockedHint": "動画を作らず長時間のオーディオを作成できます。"
+    },
     "errors": {
+      "processingError": "オーディオ出力に失敗しました。音声ファイルと空き容量を確認してください。",
+      "cancelled": "オーディオ出力を中止しました。",
+      "busy": "別のメディア処理が実行中です。",
       "notEntitled": "このビルドでは利用できません。",
       "invalidInput": "名前、設定、グループ数を確認してください。",
       "missingFile": "メディアファイルがないか、読み取れないか、非対応です。",
@@ -331,5 +347,33 @@
   },
   "history": {
     "duration": "実行時間"
+  },
+  "publish": {
+    "title": "YouTube 投稿準備",
+    "intro": "手動アップロード用の下書きを作成します。動画はアップロードされません。権利を持つ素材のみ使用してください。",
+    "locked": "投稿準備は Pro 機能です。",
+    "videoTitle": "動画タイトル",
+    "description": "説明",
+    "chapters": "チャプター",
+    "chaptersHint": "チャプターは説明の末尾に追加されます。",
+    "chapterWarning": "チャプターを確認：00:00 から始め、昇順で3個以上、各チャプターは10秒以上にしてください。",
+    "tags": "タグ（カンマ区切り）",
+    "privacy": "予定の公開範囲",
+    "private": "非公開",
+    "unlisted": "限定公開",
+    "public": "公開",
+    "copyTitle": "タイトルをコピー",
+    "copyDescription": "説明をコピー",
+    "exportText": "TXTを保存",
+    "exportJson": "JSONを保存",
+    "saved": "{{file}} を保存しました",
+    "copied": "クリップボードにコピーしました",
+    "copyFailed": "コピーできませんでした。",
+    "validation": {
+      "title": "使用できない文字を除き、1〜100文字のタイトルを入力してください。",
+      "description": "説明とチャプターは合計5,000 UTF-8バイト以内で、禁止文字を除いてください。",
+      "tags": "タグは合計500文字以内、各100文字以内です。",
+      "privacy": "有効な公開範囲を選択してください。"
+    }
   }
 }

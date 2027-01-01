@@ -1,5 +1,7 @@
+import type { CreatorAudioFormat } from './creator'
+
 // Job type definitions
-export type JobType = 'music-video' | 'video-loop' | 'video-concat'
+export type JobType = 'music-video' | 'video-loop' | 'video-concat' | 'creator-audio'
 export type JobStatus = 'waiting' | 'processing' | 'completed' | 'failed' | 'cancelled' | 'interrupted'
 
 export interface Job {
@@ -13,6 +15,8 @@ export interface Job {
     audioPath?: string | string[]
     videoPath?: string | string[]
     iterations?: number
+    targetSeconds?: number
+    outputFormat?: CreatorAudioFormat
     enablePadding?: boolean
     paddingDuration?: number
     enableFadeOut?: boolean
@@ -41,6 +45,8 @@ export interface HistoryItem {
   params?: {
     iterations?: number
     imageUsed?: boolean
+    targetSeconds?: number
+    outputFormat?: CreatorAudioFormat
   }
   timestampText?: string // YouTube timestamps for concat jobs
 }
