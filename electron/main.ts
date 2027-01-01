@@ -18,7 +18,7 @@ import {
   validateNumericInput
 } from './utils/security.js'
 import { AppError, ErrorCode, serializeErrorForIPC } from './utils/errorCodes.js'
-import { initializeFfmpeg } from './utils/ffmpeg/config.js'
+import { initializeFfmpeg, getFfmpegPath, getFfprobePath } from './utils/ffmpeg/config.js'
 import {
   validateAudioFile,
   cleanupTempFiles,
@@ -28,6 +28,8 @@ import {
 } from './utils/ffmpeg/index.js'
 import type { FfmpegMetadata } from './utils/ffmpeg/types.js'
 import { streamLoopOption } from '../src/lib/loopDuration.js'
+import { createCreatorPublishService } from './utils/creatorPublish.js'
+import { createCreatorAudioService, renderCreatorAudio } from './utils/creatorAudio.js'
 import { createAccessResolver, createCreatorService } from './utils/creatorPro.js'
 import type { CreatorTemplate } from '../src/types/creator.js'
 
@@ -211,6 +213,7 @@ const store = new Store<StoreSchema>({
 
 let splashWindow: BrowserWindow | null = null
 let currentFfmpegCommand: ReturnType<typeof ffmpeg> | null = null
+let activeCreatorAudio: AbortController | null = null
 
 const SUPPORTED_LANGUAGES = ['en', 'ko', 'ja', 'zh', 'es', 'fr', 'de', 'pt', 'ru', 'hi', 'ar', 'id', 'vi', 'th', 'it'] as const
 
@@ -427,6 +430,7 @@ function createWindow() {
 
   // Register window event handlers
   win.on('closed', () => {
+    activeCreatorAudio?.abort()
     // Cleanup FFmpeg process when window closes
     if (currentFfmpegCommand) {
       try {
@@ -509,6 +513,7 @@ if (Notification.isSupported()) {
 
 ipcMain.handle('job:cancel', async () => {
   try {
+    activeCreatorAudio?.abort()
     if (currentFfmpegCommand) {
       try {
         currentFfmpegCommand.kill('SIGKILL')
@@ -747,6 +752,16 @@ const getCreatorAccess = createAccessResolver({
   isStoreBuild: isStoreBuild()
 })
 
+function validateCreatorFile(filePath: string, kind: 'image' | 'audio'): string {
+  if (!path.isAbsolute(filePath)) throw new Error('Expected absolute media path')
+  const validatedPath = kind === 'image'
+    ? validateImageFilePath(filePath, store.get('settings.fileExtensions.image', DEFAULT_IMAGE_EXTENSIONS) as string[])
+    : validateAudioFilePath(filePath, store.get('settings.fileExtensions.audio', DEFAULT_AUDIO_EXTENSIONS) as string[])
+  if (!fs.statSync(validatedPath).isFile()) throw new Error('Expected a media file')
+  fs.accessSync(validatedPath, fs.constants.R_OK)
+  return validatedPath
+}
+
 const creatorService = createCreatorService({
   getAccess: getCreatorAccess,
   read: () => {
@@ -766,16 +781,55 @@ const creatorService = createCreatorService({
     imagePath: collapseHomeInString(record.imagePath),
     audioPaths: record.audioPaths.map(collapseHomeInString)
   }))),
-  validateFile: (filePath, kind) => {
-    if (!path.isAbsolute(filePath)) throw new Error('Expected absolute media path')
-    const validatedPath = kind === 'image'
-      ? validateImageFilePath(filePath, store.get('settings.fileExtensions.image', DEFAULT_IMAGE_EXTENSIONS) as string[])
-      : validateAudioFilePath(filePath, store.get('settings.fileExtensions.audio', DEFAULT_AUDIO_EXTENSIONS) as string[])
-    if (!fs.statSync(validatedPath).isFile()) throw new Error('Expected a media file')
-    fs.accessSync(validatedPath, fs.constants.R_OK)
-    return validatedPath
+  validateFile: validateCreatorFile
+})
+
+const creatorAudioService = createCreatorAudioService({
+  getAccess: getCreatorAccess,
+  validateFile: filePath => validateCreatorFile(filePath, 'audio'),
+  render: async (input, signal) => {
+    try {
+      return await renderCreatorAudio(input, {
+        ffmpegPath: getFfmpegPath(), ffprobePath: getFfprobePath(), signal,
+        onProgress: value => sendProgress(Math.round(value))
+      })
+    } catch (error) {
+      if (!signal.aborted) log.error('Creator audio export failed:', error)
+      throw error
+    }
   }
 })
+
+ipcMain.handle('creator:render-audio', async (_event, input: unknown) => {
+  if (activeCreatorAudio || currentFfmpegCommand) return { ok: false, error: 'busy' }
+  const controller = new AbortController()
+  activeCreatorAudio = controller
+  resetProgress()
+  try {
+    return await creatorAudioService(input, controller.signal)
+  } finally {
+    if (activeCreatorAudio === controller) activeCreatorAudio = null
+  }
+})
+
+const creatorPublishService = createCreatorPublishService({
+  getAccess: getCreatorAccess,
+  selectTarget: async (filename, format) => {
+    const options = {
+      defaultPath: path.join(app.getPath('documents'), filename),
+      filters: [{ name: format.toUpperCase(), extensions: [format] }]
+    }
+    const result = win && !win.isDestroyed()
+      ? await dialog.showSaveDialog(win, options)
+      : await dialog.showSaveDialog(options)
+    return result.canceled || !result.filePath ? null : result.filePath
+  },
+  write: (destination, contents) => fs.promises.writeFile(destination, contents, 'utf8')
+})
+
+ipcMain.handle('creator:prepare-publish', (_event, draft: unknown) => creatorPublishService.prepare(draft))
+ipcMain.handle('creator:export-publish', (_event, draft: unknown, format: unknown) =>
+  creatorPublishService.export(draft, format))
 
 ipcMain.handle('creator:access', () => getCreatorAccess())
 ipcMain.handle('creator:list', () => creatorService.list())

@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Job } from '@/types'
+import type { PublishVideo } from '@/lib/publishKit'
 
 type TFunction = ReturnType<typeof useTranslation>['t']
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
-import { List, Music, FileVideo, X, Copy, Check, Loader2, Repeat, Play } from "lucide-react"
+import { List, Music, FileVideo, X, Copy, Check, Loader2, Repeat, Play, ExternalLink, FileText } from "lucide-react"
 
 interface JobQueuePanelProps {
   jobs: Job[]
@@ -13,6 +14,7 @@ interface JobQueuePanelProps {
   onRemoveJob: (jobId: string) => void
   onResumeJob?: (jobId: string) => void
   onExtendVideo?: (path: string) => void
+  onPreparePublish?: (video: PublishVideo) => void
 }
 
 // Style settings by status
@@ -45,6 +47,10 @@ const getJobTypeStyles = (type: Job['type']) => {
     'music-video': {
       container: 'bg-emerald-950/50 border border-emerald-500/30',
       icon: 'text-emerald-400'
+    },
+    'creator-audio': {
+      container: 'bg-amber-950/50 border border-amber-500/30',
+      icon: 'text-amber-400'
     },
     'video-loop': {
       container: 'bg-blue-950/50 border border-blue-500/30',
@@ -103,7 +109,7 @@ function JobThumbnail({ job }: { job: Job }) {
     )
   }
 
-  const IconComponent = job.type === 'music-video' ? Music : FileVideo
+  const IconComponent = job.type === 'music-video' || job.type === 'creator-audio' ? Music : FileVideo
 
   return (
     <div className={`flex-shrink-0 w-16 h-16 rounded-lg flex items-center justify-center ${typeStyles.container}`}>
@@ -115,6 +121,9 @@ function JobThumbnail({ job }: { job: Job }) {
 // Job detail info component
 function JobDetails({ job, t }: { job: Job; t: TFunction }) {
   const getDetailText = () => {
+    if (job.type === 'creator-audio' && job.params.targetSeconds && job.params.outputFormat) {
+      return `${t('creator.audio.minutesValue', { count: job.params.targetSeconds / 60 })} · ${job.params.outputFormat.toUpperCase()}`
+    }
     if (job.type === 'music-video' && job.params.audioPath) {
       const count = Array.isArray(job.params.audioPath) ? job.params.audioPath.length : 1
       return count > 1 ? `${count} ${t('common.tracks')}` : t('common.singleTrack')
@@ -276,12 +285,13 @@ function TimestampSnippet({ timestampText, t }: { timestampText: string; t: TFun
 }
 
 // Individual job card component
-function JobCard({ job, onCancelJob, onRemoveJob, onResumeJob, onExtendVideo, t }: {
+function JobCard({ job, onCancelJob, onRemoveJob, onResumeJob, onExtendVideo, onPreparePublish, t }: {
   job: Job
   onCancelJob: (id: string) => Promise<void>
   onRemoveJob: (id: string) => void
   onResumeJob?: (id: string) => void
   onExtendVideo?: (path: string) => void
+  onPreparePublish?: (video: PublishVideo) => void
   t: TFunction
 }) {
   const statusTranslationKey = `status.${job.status}`
@@ -322,7 +332,16 @@ function JobCard({ job, onCancelJob, onRemoveJob, onResumeJob, onExtendVideo, t 
         </div>
       )}
 
-      {job.status === 'completed' && typeof job.result === 'string' && job.result && onExtendVideo && (
+      {job.status === 'completed' && job.type === 'creator-audio' && typeof job.result === 'string' && job.result && (
+        <Button size="sm" variant="ghost" data-testid="creator-open-audio"
+          className="mt-2 w-full text-emerald-300 hover:bg-emerald-950"
+          onClick={() => { void window.electronAPI?.openFile?.(job.result!) }}>
+          <ExternalLink className="w-3 h-3 mr-1" />
+          {t('common.openFile')}
+        </Button>
+      )}
+
+      {job.status === 'completed' && job.type !== 'creator-audio' && typeof job.result === 'string' && job.result && onExtendVideo && (
         <Button
           size="sm"
           variant="ghost"
@@ -331,6 +350,14 @@ function JobCard({ job, onCancelJob, onRemoveJob, onResumeJob, onExtendVideo, t 
         >
           <Repeat className="w-3 h-3 mr-1" />
           {t('loopPresets.extendOutput')}
+        </Button>
+      )}
+
+      {job.status === 'completed' && job.type !== 'creator-audio' && typeof job.result === 'string' && job.result && onPreparePublish && (
+        <Button variant="ghost" size="sm" data-testid="publish-open"
+          className="mt-2 w-full text-amber-300 hover:bg-amber-950"
+          onClick={() => onPreparePublish({ name: job.name, outputFile: job.result!, timestampText: job.timestampText })}>
+          <FileText className="w-3 h-3 mr-1" />{t('publish.title')} <span className="text-xs text-amber-300">Pro</span>
         </Button>
       )}
 
@@ -353,7 +380,7 @@ function EmptyState({ t }: { t: TFunction }) {
 }
 
 // Main component
-export function JobQueuePanel({ jobs, onCancelJob, onRemoveJob, onResumeJob, onExtendVideo }: JobQueuePanelProps) {
+export function JobQueuePanel({ jobs, onCancelJob, onRemoveJob, onResumeJob, onExtendVideo, onPreparePublish }: JobQueuePanelProps) {
   const { t } = useTranslation()
   const waitingCount = jobs.filter(j => j.status === 'waiting').length
 
@@ -375,6 +402,7 @@ export function JobQueuePanel({ jobs, onCancelJob, onRemoveJob, onResumeJob, onE
               onRemoveJob={onRemoveJob}
               onResumeJob={onResumeJob}
               onExtendVideo={onExtendVideo}
+              onPreparePublish={onPreparePublish}
               t={t}
             />
           ))}

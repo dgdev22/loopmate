@@ -23,7 +23,23 @@
     "batchCount": "{{tracks}} faixa(s) → {{count}} vídeo(s)",
     "queueVideos": "Adicionar {{count}} vídeo(s) à fila",
     "batchQueued": "{{count}} vídeo(s) adicionados à fila.",
+    "audio": {
+      "title": "Exportação de áudio longo",
+      "description": "Repete ou corta a lista atual na ordem escolhida até à duração pretendida, sem vídeo. As transições de vídeo não se aplicam.",
+      "tracks": "{{count}} faixas selecionadas acima",
+      "minutes": "Minutos pretendidos (1–720)",
+      "format": "Formato de áudio",
+      "outputHint": "192 kbps · guardado junto da primeira faixa. Os ficheiros temporários requerem espaço adicional.",
+      "jobName": "BGM · {{minutes}} min · {{format}}",
+      "queue": "Adicionar exportação de áudio à fila",
+      "queued": "Exportação adicionada à fila.",
+      "minutesValue": "{{count}} min",
+      "lockedHint": "Crie horas de áudio sem gerar vídeo."
+    },
     "errors": {
+      "processingError": "Falha na exportação de áudio. Verifique os ficheiros e o espaço disponível.",
+      "cancelled": "Exportação cancelada.",
+      "busy": "Está em execução outra tarefa multimédia.",
       "notEntitled": "As ferramentas não estão disponíveis nesta versão.",
       "invalidInput": "Confira o nome, as configurações ou o tamanho do grupo.",
       "missingFile": "Um arquivo de mídia está ausente, ilegível ou não é compatível.",
@@ -337,5 +353,33 @@
   },
   "history": {
     "duration": "Duração"
+  },
+  "publish": {
+    "title": "Preparação para YouTube",
+    "intro": "Prepare um rascunho para envio manual. Nenhum vídeo é enviado; use apenas material sobre o qual tem direitos.",
+    "locked": "A preparação requer Pro.",
+    "videoTitle": "Título do vídeo",
+    "description": "Descrição",
+    "chapters": "Capítulos",
+    "chaptersHint": "Os capítulos são acrescentados à descrição.",
+    "chapterWarning": "Revise os capítulos: comece em 00:00, inclua pelo menos 3 marcações crescentes e reserve 10 segundos por capítulo.",
+    "tags": "Etiquetas (separadas por vírgulas)",
+    "privacy": "Visibilidade pretendida",
+    "private": "Privado",
+    "unlisted": "Não listado",
+    "public": "Público",
+    "copyTitle": "Copiar título",
+    "copyDescription": "Copiar descrição",
+    "exportText": "Salvar TXT",
+    "exportJson": "Salvar JSON",
+    "saved": "{{file}} salvo",
+    "copied": "Copiado para a área de transferência",
+    "copyFailed": "Não foi possível copiar.",
+    "validation": {
+      "title": "Insira um título de 1–100 caracteres sem caracteres inválidos.",
+      "description": "Descrição e capítulos devem ter até 5.000 bytes UTF-8, sem caracteres inválidos.",
+      "tags": "As etiquetas devem ter até 500 caracteres no total e 100 cada.",
+      "privacy": "Selecione uma visibilidade válida."
+    }
   }
 }

@@ -34,3 +34,6 @@ test-results/
 build/store-icons/
 # build/appx/ icons are kept in git for electron-builder to use
 # CRITICAL: icons must be directly in build/appx/ (NOT build/appx/assets/)
+
+# Jest coverage reports
+/coverage/

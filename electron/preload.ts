@@ -1,5 +1,6 @@
 import { ipcRenderer, contextBridge, IpcRendererEvent } from 'electron'
-import type { CreatorTemplateDraft } from '../src/types/creator.js'
+import type { CreatorAudioInput, CreatorTemplateDraft } from '../src/types/creator.js'
+import type { PublishDraft, PublishFormat } from '../src/lib/publishKit.js'
 
 /**
  * SECURITY: Never expose ipcRenderer directly to the renderer process.
@@ -31,6 +32,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   cancelCurrentJob: () => ipcRenderer.invoke('job:cancel'),
   // Creator automation (authorization and validation are performed in main)
   getCreatorAccess: () => ipcRenderer.invoke('creator:access'),
+  prepareCreatorPublish: (draft: PublishDraft) => ipcRenderer.invoke('creator:prepare-publish', draft),
+  exportCreatorPublish: (draft: PublishDraft, format: PublishFormat) => ipcRenderer.invoke('creator:export-publish', draft, format),
+  renderCreatorAudio: (input: CreatorAudioInput) => ipcRenderer.invoke('creator:render-audio', input),
   listCreatorTemplates: () => ipcRenderer.invoke('creator:list'),
   saveCreatorTemplate: (draft: CreatorTemplateDraft) => ipcRenderer.invoke('creator:save', draft),
   loadCreatorTemplate: (id: string) => ipcRenderer.invoke('creator:load', id),

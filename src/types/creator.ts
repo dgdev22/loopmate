@@ -4,6 +4,24 @@ export type ProAccess = 'preview' | 'licensed' | 'free' | 'unavailable'
 export const MAX_TEMPLATES = 50
 export const MAX_CREATOR_TRACKS = 100
 export const MAX_TEMPLATE_NAME = 80
+export const MAX_AUDIO_TARGET_SECONDS = 12 * 3600
+
+export type CreatorAudioFormat = 'mp3' | 'm4a'
+export function isCreatorAudioFormat(value: unknown): value is CreatorAudioFormat {
+  return value === 'mp3' || value === 'm4a'
+}
+
+export interface CreatorAudioInput {
+  audioPaths: string[]
+  targetSeconds: number
+  format: CreatorAudioFormat
+}
+
+export interface CreatorAudioJobDraft {
+  type: 'creator-audio'
+  name: string
+  params: { audioPath: string[]; targetSeconds: number; outputFormat: CreatorAudioFormat }
+}
 
 export interface CreatorSettings {
   imagePath: string
@@ -44,6 +62,9 @@ export type CreatorErrorCode =
   | 'limitReached'
   | 'notFound'
   | 'storageError'
+  | 'processingError'
+  | 'cancelled'
+  | 'busy'
 
 export type CreatorResult<T> = { ok: true; value: T } | { ok: false; error: CreatorErrorCode }
 
