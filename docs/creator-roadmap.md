@@ -105,6 +105,24 @@ and settings now have scoped coverage gates as well. The history tests cover
 old records, invalid snapshots, storage quota retries, failed deletion/clear,
 and StrictMode; settings test both persisted and failed IPC reads/writes.
 
+### Smart Concat regression checks
+
+The original analyzer was not imported by the Electron main handler. Matching
+H.264 streams can now use stream copy only after FFprobe verifies stream layout,
+codec configuration (including extradata hash), time base, dimensions, pixel
+format and audio configuration. Effects and unverified/mismatched streams take
+the existing re-encoding path. In particular, the previously unreachable
+sample-rate-only resample optimization is not enabled until cancellation of its
+intermediate jobs is tracked. These checks are deliberately conservative and do
+not guarantee compatibility for every container or codec.
+
+Run `npm test -- --runInBand smartConcat` for tiny synthetic video/silent-audio
+fixtures; the test probes, concatenates, and decodes an actual output. It also
+checks mismatched inputs, effects, malformed inputs and line-break rejection
+before concat file creation. This tests the analysis and selection functions
+and FFmpeg binary, not the full native Electron IPC handler. Coverage of the
+analyzer is enforced separately in Jest.
+
 ## January 3: release candidate, not guaranteed Store publication
 
 - [ ] Keep the existing free Store listing. Proposed first commercial tier:

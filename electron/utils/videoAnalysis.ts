@@ -1,22 +1,11 @@
 /**
- * Video file analysis utilities for Smart Concat
- * 
- * This module provides functions to analyze video file specifications
- * (resolution, codec, sample rate) to determine if files are compatible
- * for stream copy or require re-encoding.
+ * Probe actual elementary streams before allowing lossless concatenation.
+ * Main initializes the packaged FFprobe executable; importing this module
+ * must not overwrite that path.
  */
-
 import ffmpeg from 'fluent-ffmpeg'
-import ffprobePath from 'ffprobe-static'
+import type { FfprobeStream } from 'fluent-ffmpeg'
 
-// Set ffprobe path
-if (ffprobePath && ffprobePath.path) {
-  ffmpeg.setFfprobePath(ffprobePath.path)
-}
-
-/**
- * Video file specification interface
- */
 export interface VideoSpec {
   width: number
   height: number
@@ -26,11 +15,12 @@ export interface VideoSpec {
   pixelFormat: string
   frameRate: number
   duration: number
+  streamLayout: string
+  videoSignature: string | null
+  audioSignature: string | null
+  audioChannels: number
 }
 
-/**
- * Analysis result interface
- */
 export interface AnalysisResult {
   specs: VideoSpec[]
   allMatch: boolean
@@ -39,165 +29,120 @@ export interface AnalysisResult {
   mismatches: string[]
 }
 
-/**
- * Parse frame rate string (e.g., "30/1" or "29.97") to number
- */
-function parseFrameRate(frameRate: string | undefined): number {
-  if (!frameRate) return 30 // Default
-  
-  // Handle fraction format (e.g., "30/1", "30000/1001")
-  if (frameRate.includes('/')) {
-    const [num, den] = frameRate.split('/').map(Number)
-    if (den && den !== 0) {
-      return num / den
-    }
-  }
-  
-  // Handle decimal format
-  const parsed = parseFloat(frameRate)
-  return isNaN(parsed) ? 30 : parsed
+export function parseFrameRate(input: string | undefined): number {
+  if (!input) return 0
+  const parts = input.split('/')
+  if (parts.length > 2) return 0
+  const numerator = Number(parts[0])
+  const denominator = parts.length === 2 ? Number(parts[1]) : 1
+  const rate = numerator / denominator
+  return numerator > 0 && denominator > 0 && Number.isFinite(rate) ? rate : 0
 }
 
-/**
- * Analyze a single video file to extract its specifications
- * 
- * @param videoPath - Path to the video file
- * @returns Promise resolving to VideoSpec
- */
+/** Compare codec initialization data and timing, not just codec names. */
+function signature(stream: FfprobeStream, fields: string[]): string | null {
+  const hash: unknown = stream.extradata_hash
+  if (typeof hash !== 'string' || !hash.startsWith('SHA256:') || !stream.time_base) return null
+  return JSON.stringify([hash, stream.time_base, ...fields.map(field => {
+    const value: unknown = stream[field]
+    return typeof value === 'number' || typeof value === 'string' ? value : null
+  })])
+}
+
 export async function analyzeVideoFile(videoPath: string): Promise<VideoSpec> {
   return new Promise<VideoSpec>((resolve, reject) => {
-    ffmpeg.ffprobe(videoPath, (err, metadata) => {
+    ffmpeg.ffprobe(videoPath, ['-show_data_hash', 'sha256'], (err, metadata) => {
       if (err) {
         reject(new Error(`Failed to analyze video file: ${err.message}`))
         return
       }
-
-      const videoStream = metadata.streams?.find((s) => s.codec_type === 'video')
-      const audioStream = metadata.streams?.find((s) => s.codec_type === 'audio')
-
-      if (!videoStream) {
+      const video = metadata.streams?.find(s => s.codec_type === 'video')
+      const audio = metadata.streams?.find(s => s.codec_type === 'audio')
+      if (!video) {
         reject(new Error('No video stream found in file'))
         return
       }
-
-      const spec: VideoSpec = {
-        width: videoStream.width || 0,
-        height: videoStream.height || 0,
-        videoCodec: videoStream.codec_name || 'unknown',
-        audioCodec: audioStream?.codec_name || 'none',
-        audioSampleRate: audioStream?.sample_rate ? parseInt(String(audioStream.sample_rate)) : 0,
-        pixelFormat: videoStream.pix_fmt || 'unknown',
-        frameRate: parseFrameRate(videoStream.r_frame_rate),
-        duration: metadata.format?.duration || 0
-      }
-
-      resolve(spec)
+      resolve({
+        width: video.width || 0,
+        height: video.height || 0,
+        videoCodec: video.codec_name || 'unknown',
+        audioCodec: audio?.codec_name || 'none',
+        audioSampleRate: Number(audio?.sample_rate) || 0,
+        pixelFormat: video.pix_fmt || 'unknown',
+        frameRate: parseFrameRate(video.r_frame_rate),
+        duration: metadata.format?.duration || 0,
+        streamLayout: metadata.streams.map(s => s.codec_type || 'unknown').join(','),
+        videoSignature: signature(video, ['codec_name', 'profile', 'level', 'pix_fmt',
+          'sample_aspect_ratio', 'field_order', 'color_range', 'color_space', 'color_transfer', 'color_primaries']),
+        audioSignature: audio ? signature(audio, ['codec_name', 'profile', 'sample_rate', 'channels', 'channel_layout']) : null,
+        audioChannels: audio?.channels || 0
+      })
     })
   })
 }
 
-/**
- * Compare two video specifications
- * 
- * @param spec1 - First video spec
- * @param spec2 - Second video spec
- * @returns Array of mismatch descriptions (empty if all match)
- */
-function compareSpecs(spec1: VideoSpec, spec2: VideoSpec): string[] {
+/** Be deliberately conservative: the app writes MP4, and unfamiliar or
+ * multiple streams must take the compatibility path. For video-only clips
+ * we still allow a verified matching H.264 video stream. */
+function knownCopySpec(spec: VideoSpec): boolean {
+  if (spec.videoCodec !== 'h264' || spec.videoSignature === null ||
+      spec.width <= 0 || spec.height <= 0 || spec.frameRate <= 0 ||
+      spec.pixelFormat === 'unknown') return false
+  if (spec.streamLayout === 'video') return true
+  return spec.streamLayout === 'video,audio' && spec.audioCodec === 'aac' &&
+    spec.audioSignature !== null && spec.audioSampleRate > 0 && spec.audioChannels > 0
+}
+
+function compareSpecs(first: VideoSpec, next: VideoSpec): string[] {
   const mismatches: string[] = []
-
-  if (spec1.width !== spec2.width || spec1.height !== spec2.height) {
-    mismatches.push(`Resolution: ${spec1.width}x${spec1.height} vs ${spec2.width}x${spec2.height}`)
+  if (first.width !== next.width || first.height !== next.height) {
+    mismatches.push(`Resolution: ${first.width}x${first.height} vs ${next.width}x${next.height}`)
   }
-
-  if (spec1.videoCodec !== spec2.videoCodec) {
-    mismatches.push(`Video codec: ${spec1.videoCodec} vs ${spec2.videoCodec}`)
-  }
-
-  if (spec1.audioCodec !== spec2.audioCodec) {
-    mismatches.push(`Audio codec: ${spec1.audioCodec} vs ${spec2.audioCodec}`)
-  }
-
-  // Allow small differences in sample rate (within 100 Hz)
-  if (Math.abs(spec1.audioSampleRate - spec2.audioSampleRate) > 100) {
-    mismatches.push(`Audio sample rate: ${spec1.audioSampleRate}Hz vs ${spec2.audioSampleRate}Hz`)
-  }
-
-  // Allow small differences in frame rate (within 0.1 fps)
-  if (Math.abs(spec1.frameRate - spec2.frameRate) > 0.1) {
-    mismatches.push(`Frame rate: ${spec1.frameRate.toFixed(2)}fps vs ${spec2.frameRate.toFixed(2)}fps`)
-  }
-
-  if (spec1.pixelFormat !== spec2.pixelFormat) {
-    mismatches.push(`Pixel format: ${spec1.pixelFormat} vs ${spec2.pixelFormat}`)
-  }
-
+  if (first.videoCodec !== next.videoCodec) mismatches.push('Video codec differs')
+  if (first.audioCodec !== next.audioCodec) mismatches.push('Audio codec differs')
+  if (first.audioSampleRate !== next.audioSampleRate) mismatches.push('Audio sample rate differs')
+  if (first.frameRate !== next.frameRate) mismatches.push('Frame rate differs')
+  if (first.pixelFormat !== next.pixelFormat) mismatches.push('Pixel format differs')
+  if (first.streamLayout !== next.streamLayout) mismatches.push('Stream layout differs')
+  if (first.audioChannels !== next.audioChannels) mismatches.push('Audio channel count differs')
+  if (first.videoSignature !== next.videoSignature) mismatches.push('Video codec configuration or time base differs')
+  if (first.audioSignature !== next.audioSignature) mismatches.push('Audio codec configuration or time base differs')
   return mismatches
 }
 
-/**
- * Analyze multiple video files and determine if they are compatible for stream copy
- * 
- * @param videoPaths - Array of video file paths
- * @returns Promise resolving to AnalysisResult
- */
 export async function analyzeFileSpecs(videoPaths: string[]): Promise<AnalysisResult> {
-  if (videoPaths.length === 0) {
-    throw new Error('No video files provided')
-  }
-
-  // Analyze all files
+  if (videoPaths.length === 0) throw new Error('No video files provided')
   const specs: VideoSpec[] = []
   for (const videoPath of videoPaths) {
     try {
-      const spec = await analyzeVideoFile(videoPath)
-      specs.push(spec)
+      specs.push(await analyzeVideoFile(videoPath))
     } catch (error) {
       throw new Error(`Failed to analyze ${videoPath}: ${error instanceof Error ? error.message : String(error)}`)
     }
   }
-
-  // Use first video as target spec
   const targetSpec = specs[0]
-
-  // Compare all specs against the first one
-  const allMismatches: string[] = []
-  let allMatch = true
-
-  for (let i = 1; i < specs.length; i++) {
-    const mismatches = compareSpecs(targetSpec, specs[i])
-    if (mismatches.length > 0) {
-      allMatch = false
-      allMismatches.push(`File ${i + 1}: ${mismatches.join(', ')}`)
-    }
+  const mismatches: string[] = []
+  for (const [index, spec] of specs.entries()) {
+    if (!knownCopySpec(spec)) mismatches.push(`File ${index + 1}: Stream-copy compatibility could not be verified`)
+    if (index === 0) continue
+    const differences = compareSpecs(targetSpec, spec)
+    if (differences.length) mismatches.push(`File ${index + 1}: ${differences.join(', ')}`)
   }
-
-  return {
-    specs,
-    allMatch,
-    targetSpec,
-    requiresReencoding: !allMatch,
-    mismatches: allMismatches
-  }
+  const allMatch = mismatches.length === 0
+  return { specs, targetSpec, allMatch, requiresReencoding: !allMatch, mismatches }
 }
 
-/**
- * Format analysis result for logging
- */
+/** Effects always require encoding even if the elementary streams match. */
+export function canUseStreamCopy(result: AnalysisResult, hasEffects: boolean): boolean {
+  return result.allMatch && !hasEffects
+}
+
 export function formatAnalysisResult(result: AnalysisResult): string {
-  if (result.allMatch) {
-    return 'All video files have matching specifications. Stream copy mode can be used.'
-  }
-
-  let message = 'Video files have mismatched specifications. Re-encoding mode will be used.\n'
-  message += `Target specification (from first file):\n`
-  message += `  Resolution: ${result.targetSpec?.width}x${result.targetSpec?.height}\n`
-  message += `  Video codec: ${result.targetSpec?.videoCodec}\n`
-  message += `  Audio codec: ${result.targetSpec?.audioCodec}\n`
-  message += `  Audio sample rate: ${result.targetSpec?.audioSampleRate}Hz\n`
-  message += `  Frame rate: ${result.targetSpec?.frameRate.toFixed(2)}fps\n\n`
-  message += `Mismatches:\n${result.mismatches.map(m => `  - ${m}`).join('\n')}`
-
-  return message
+  if (result.allMatch) return 'All video files have matching specifications. Stream copy mode can be used.'
+  const target = result.targetSpec
+  const spec = target
+    ? `Target: ${target.width}x${target.height}, ${target.videoCodec}/${target.audioCodec}, ${target.audioSampleRate}Hz, ${target.frameRate.toFixed(2)}fps`
+    : 'Target specification unavailable'
+  return ['Video files have mismatched specifications. Re-encoding mode will be used.', spec,
+    ...result.mismatches.map(m => `  - ${m}`)].join('\n')
 }
-

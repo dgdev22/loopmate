@@ -27,6 +27,7 @@ import {
   extractFirstFrameAsThumbnail
 } from './utils/ffmpeg/index.js'
 import type { FfmpegMetadata } from './utils/ffmpeg/types.js'
+import { analyzeFileSpecs, canUseStreamCopy, formatAnalysisResult, type AnalysisResult } from './utils/videoAnalysis.js'
 import { streamLoopOption } from '../src/lib/loopDuration.js'
 import { createCreatorPublishService } from './utils/creatorPublish.js'
 import { createCreatorAudioService, renderCreatorAudio } from './utils/creatorAudio.js'
@@ -1699,7 +1700,7 @@ if (!win) return
       
     const firstVideoPath = validatedVideoPaths[0]
     const tempDir = workDir
-    // Collect temp files (including SmartConcat audio-resample intermediates) for cleanup
+    // Collect temp files for cleanup
     const tempFiles: string[] = []
       
     // SMART CONCAT: Analyze video file specifications
@@ -1711,114 +1712,17 @@ if (!win) return
     
     let analysisResult: AnalysisResult
     let useStreamCopy = false
-    let audioResampledPaths: string[] | null = null
       
     try {
       analysisResult = await analyzeFileSpecs(validatedVideoPaths)
       log.info('[SmartConcat] Analysis completed:')
       log.info(formatAnalysisResult(analysisResult))
         
-      // Determine if we can use stream copy
-      // Use stream copy only if:
-      // 1. All specs match
-      // 2. No fade effects (fade requires re-encoding)
-      // 3. No padding (padding requires re-encoding)
-      // CRITICAL: If allMatch is true AND no effects are enabled, MUST use Fast Mode
-      useStreamCopy = analysisResult.allMatch && !hasEffects
+      // Do not copy if codec initialization, time base, layout or effects
+      // differ. In particular, sample-rate mismatches take the existing
+      // compatibility path rather than starting an untracked resample job.
+      useStreamCopy = canUseStreamCopy(analysisResult, hasEffects)
 
-      // SMART CONCAT IMPROVEMENT:
-      // If ONLY audio sample rate mismatches, avoid full re-encode:
-      // - Resample audio to target sample rate (copy video)
-      // - Then concat with -c copy
-      // CRITICAL: Effects must be disabled for audio-only resample
-      const canTryAudioOnlyResample =
-        !useStreamCopy &&
-        !hasEffects &&
-        analysisResult.targetSpec !== null &&
-        analysisResult.targetSpec.videoCodec === 'h264' &&
-        analysisResult.targetSpec.audioCodec === 'aac'
-
-      if (canTryAudioOnlyResample) {
-        const target = analysisResult.targetSpec!
-
-        // Check if mismatches are ONLY audio sample rate (other fields match within tolerances)
-        const isOnlyAudioSampleRateMismatch = analysisResult.specs.every((spec) => {
-          const resolutionMatch = spec.width === target.width && spec.height === target.height
-          const videoCodecMatch = spec.videoCodec === target.videoCodec
-          const audioCodecMatch = spec.audioCodec === target.audioCodec
-          const pixelFormatMatch = spec.pixelFormat === target.pixelFormat
-          const frameRateMatch = Math.abs(spec.frameRate - target.frameRate) <= 0.1
-          const sampleRateMatch = Math.abs(spec.audioSampleRate - target.audioSampleRate) <= 100
-
-          // Allow ONLY sample rate mismatch
-          return resolutionMatch && videoCodecMatch && audioCodecMatch && pixelFormatMatch && frameRateMatch && (sampleRateMatch || spec.audioSampleRate > 0)
-        }) && analysisResult.specs.some(s => Math.abs(s.audioSampleRate - target.audioSampleRate) > 100)
-
-        if (isOnlyAudioSampleRateMismatch) {
-          log.info('[SmartConcat] ✅ Detected audio sample-rate-only mismatch. Trying audio-only resample + stream copy concat.')
-
-          const resampled: string[] = []
-          for (let i = 0; i < validatedVideoPaths.length; i++) {
-            const inputPath = path.resolve(validatedVideoPaths[i])
-            const spec = analysisResult.specs[i]
-
-            // If sample rate already matches, keep original file
-            if (Math.abs(spec.audioSampleRate - target.audioSampleRate) <= 100) {
-              resampled.push(inputPath)
-              continue
-            }
-
-            const out = path.resolve(tempDir, `resampled_${i}_${path.basename(inputPath, path.extname(inputPath))}.mp4`)
-            tempFiles.push(out)
-            log.info('[SmartConcat] Resampling audio only:', {
-              file: path.basename(inputPath),
-              from: spec.audioSampleRate,
-              to: target.audioSampleRate,
-              out: path.basename(out)
-            })
-
-            await new Promise<void>((resolveResample, rejectResample) => {
-              const cmd = ffmpeg(inputPath)
-                .outputOptions([
-                  // Copy video, re-encode audio to match sample rate
-                  '-map', '0:v:0',
-                  '-map', '0:a:0?',
-                  '-c:v', 'copy',
-                  '-c:a', 'aac',
-                  '-b:a', '192k',
-                  '-ar', String(Math.round(target.audioSampleRate)),
-                  '-ac', '2',
-                  '-movflags', '+faststart'
-                ])
-                .on('start', (cmdLine) => {
-                  log.info(`[FFmpeg:SmartConcat:resample:${path.basename(out)}] ${cmdLine}`)
-                })
-                .on('end', () => resolveResample())
-                .on('error', (err, _stdout, stderr) => {
-                  log.error('[SmartConcat] Audio-only resample failed:', err)
-                  log.error('[SmartConcat] FFmpeg stderr:', stderr)
-                  rejectResample(err)
-                })
-
-              cmd.save(out)
-            })
-
-            resampled.push(out)
-          }
-
-          // Re-check specs after resampling; if it matches now, enable stream copy
-          const post = await analyzeFileSpecs(resampled)
-          if (post.allMatch) {
-            audioResampledPaths = resampled
-            useStreamCopy = true
-            log.info('[SmartConcat] ⚡ Audio-only resample succeeded. Proceeding with FAST MODE concat (-c copy).')
-          } else {
-            log.warn('[SmartConcat] Audio-only resample did not fully normalize specs. Falling back to re-encode.')
-            log.warn(formatAnalysisResult(post))
-          }
-        }
-      }
-      
       log.info(`[SmartConcat] 🚀 Fast Mode Check:`, {
         allMatch: analysisResult.allMatch,
         enableFadeOut,
@@ -2118,7 +2022,7 @@ if (enableFadeOut || enableFadeIn) {
     sendProgress(processProgressMax)
 } else {
     // If no fade, use original paths (normalize to absolute paths)
-    const basePaths = audioResampledPaths ?? validatedVideoPaths
+    const basePaths = validatedVideoPaths
     processedVideoPaths.push(...basePaths.map((p: string) => {
       const resolved = path.resolve(p)
       if (!fs.existsSync(resolved)) {
@@ -2434,8 +2338,8 @@ if (enableFadeOut || enableFadeIn) {
           '-preset', 'ultrafast',
           '-pix_fmt', 'yuv420p',
           ...(targetSpec ? [
-            '-r', String(Math.round(targetSpec.frameRate)),
-            '-ar', String(targetSpec.audioSampleRate)
+            '-r', String(targetSpec.frameRate || targetFps),
+            '-ar', String(targetSpec.audioSampleRate || targetAudioSampleRate)
           ] : []),
           '-movflags', '+faststart'
         ])
