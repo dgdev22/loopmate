@@ -60,9 +60,10 @@ jobs:
     needs: test
     
     strategy:
+      fail-fast: false
       matrix:
-        # Use specific macOS version for better stability
-        os: [macos-14, windows-latest]
+        # Use a supported, pinned macOS image. Do not cancel the other platform on failure.
+        os: [macos-15, windows-latest]
         node-version: [20.x]
     
     steps:
