@@ -22,12 +22,14 @@ export default {
     '!src/vite-env.d.ts',
     'electron/utils/creatorPro.ts',
     'electron/utils/creatorAudio.ts',
-    'electron/utils/creatorPublish.ts'
+    'electron/utils/creatorPublish.ts',
+    'electron/utils/videoAnalysis.ts'
   ],
   // Critical workflows must not silently lose coverage as the app grows.
   // These gates are intentionally scoped to tested business boundaries, not
   // a misleading global percentage that would hide low-coverage modules.
   coverageThreshold: {
+    './electron/utils/videoAnalysis.ts': { statements: 85, branches: 70, functions: 90, lines: 85 },
     './electron/utils/creatorAudio.ts': { statements: 90, branches: 80, functions: 90, lines: 90 },
     './electron/utils/creatorPro.ts': { statements: 90, branches: 80, functions: 90, lines: 95 },
     './electron/utils/creatorPublish.ts': { statements: 95, branches: 90, functions: 95, lines: 95 },

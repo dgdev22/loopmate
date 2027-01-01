@@ -54,9 +54,12 @@ export function validateFilePath(filePath: string, allowedExtensions?: Set<strin
     throw new Error('Invalid file path: path traversal detected')
   }
 
-  // Check for null bytes (potential injection)
+  // Prevent injection into line-oriented FFmpeg concat manifests.
   if (filePath.includes('\0')) {
     throw new Error('Invalid file path: null byte detected')
+  }
+  if (/[\r\n]/.test(filePath)) {
+    throw new Error('Invalid file path: line break detected')
   }
 
   // Validate file extension if provided

@@ -1,398 +1,147 @@
-/**
- * Unit tests for Smart Concat feature
- * 
- * Tests the logic that automatically detects video specification mismatches
- * and switches between stream copy (fast) and re-encoding (compatibility) modes.
- */
-
-import { formatAnalysisResult, type VideoSpec } from '../../electron/utils/videoAnalysis'
-import ffmpeg from 'fluent-ffmpeg'
+import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import ffmpegPath from 'ffmpeg-static'
+// @ts-expect-error - ffprobe-static has no type declarations
 import ffprobePath from 'ffprobe-static'
-import fs from 'fs'
-import path from 'path'
-import os from 'os'
+import ffmpeg from 'fluent-ffmpeg'
+import { analyzeFileSpecs, analyzeVideoFile, canUseStreamCopy, formatAnalysisResult, parseFrameRate } from '../../electron/utils/videoAnalysis'
+import { validateFilePaths } from '../../electron/utils/security'
 
-// Set ffprobe path
-if (ffprobePath && ffprobePath.path) {
-  ffmpeg.setFfprobePath(ffprobePath.path)
-}
+describe('Smart Concat using real tiny FFmpeg fixtures', () => {
+  let dir: string
+  let first: string
+  let matching: string
+  let resolution: string
+  let sampleRate: string
+  let mono: string
+  let videoOnly: string
+  let audioOnly: string
+  let differentCodec: string
+  let differentFps: string
+  let differentPixelFormat: string
+  let differentAudioCodec: string
 
-describe('Smart Concat - Video Analysis', () => {
-  let tempDir: string
+  function run(args: string[]) {
+    if (!ffmpegPath) throw new Error('FFmpeg missing')
+    execFileSync(ffmpegPath, ['-hide_banner', '-loglevel', 'error', '-y', ...args], { timeout: 15000, stdio: 'pipe' })
+  }
+  function video(name: string, opts: { size?: string; rate?: number; channels?: string; fps?: number; codec?: string; pixelFormat?: string; audioCodec?: string } = {}) {
+    const file = path.join(dir, name)
+    run(['-f', 'lavfi', '-i', 'color=c=blue:s=' + (opts.size ?? '64x64') + ':r=' + (opts.fps ?? 10),
+      '-f', 'lavfi', '-i', 'anullsrc=r=' + (opts.rate ?? 44100) + ':cl=' + (opts.channels ?? 'stereo'),
+      '-t', '0.5', '-c:v', opts.codec ?? 'libx264', '-threads', '1',
+      '-pix_fmt', opts.pixelFormat ?? 'yuv420p', '-c:a', opts.audioCodec ?? 'aac', file])
+    return file
+  }
 
   beforeAll(() => {
-    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'smart-concat-test-'))
+    if (!ffprobePath.path || !ffmpegPath) throw new Error('FFmpeg binaries missing')
+    ffmpeg.setFfprobePath(ffprobePath.path)
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'smart-concat-'))
+    first = video('first.mp4')
+    matching = video('matching.mp4')
+    resolution = video('resolution.mp4', { size: '80x64' })
+    sampleRate = video('sample-rate.mp4', { rate: 48000 })
+    mono = video('mono.mp4', { channels: 'mono' })
+    differentFps = video('fps.mp4', { fps: 12 })
+    differentCodec = video('codec.mp4', { codec: 'mpeg4' })
+    differentPixelFormat = video('pixel-format.mp4', { pixelFormat: 'yuv444p' })
+    differentAudioCodec = video('audio-codec.mp4', { audioCodec: 'ac3' })
+    videoOnly = path.join(dir, 'video-only.mp4')
+    run(['-f', 'lavfi', '-i', 'color=c=black:s=64x64:r=10', '-t', '0.5', '-an', '-c:v', 'libx264', videoOnly])
+    audioOnly = path.join(dir, 'audio-only.m4a')
+    run(['-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=mono', '-t', '0.5', '-c:a', 'aac', audioOnly])
+  }, 30000)
+  afterAll(() => { if (dir) fs.rmSync(dir, { force: true, recursive: true }) })
+
+  it('extracts codec initialization, time base, channels and frame rate from actual input', async () => {
+    const spec = await analyzeVideoFile(first)
+    expect(spec).toMatchObject({ width: 64, height: 64, videoCodec: 'h264', audioCodec: 'aac', audioSampleRate: 44100, frameRate: 10, audioChannels: 2 })
+    expect(spec.videoSignature).toContain('SHA256:')
+    expect(spec.audioSignature).toContain('SHA256:')
+    expect(spec.streamLayout).toBe('video,audio')
+    expect(spec.duration).toBeCloseTo(0.5, 1)
   })
 
-  afterAll(() => {
-    try {
-      if (fs.existsSync(tempDir)) {
-        fs.rmSync(tempDir, { recursive: true, force: true })
-      }
-    } catch (error) {
-      console.warn('Failed to clean up temp directory:', error)
+  it('selects stream copy for matching inputs, but not for effects', async () => {
+    const result = await analyzeFileSpecs([first, matching])
+    expect(result).toMatchObject({ allMatch: true, requiresReencoding: false, mismatches: [] })
+    expect(canUseStreamCopy(result, false)).toBe(true)
+    expect(canUseStreamCopy(result, true)).toBe(false)
+    expect(formatAnalysisResult(result)).toContain('Stream copy mode')
+  })
+
+  it('copies two real matching videos to a playable file and decodes both streams', async () => {
+    const list = path.join(dir, 'concat.txt')
+    fs.writeFileSync(list, [first, matching].map(file => "file '" + file.replace(/\\/g, '/').replace(/'/g, "'\\''") + "'").join('\n') + '\n')
+    const output = path.join(dir, 'result.mp4')
+    const result = await analyzeFileSpecs([first, matching])
+    expect(canUseStreamCopy(result, false)).toBe(true)
+    run(['-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', output])
+    const merged = await analyzeVideoFile(output)
+    expect(merged.duration).toBeGreaterThanOrEqual(1)
+    expect(merged.duration).toBeLessThan(1.2)
+    expect(merged.streamLayout).toBe('video,audio')
+    run(['-xerror', '-i', output, '-f', 'null', '-'])
+  }, 30000)
+
+  it('rejects stream copy for different dimensions', async () => {
+    const result = await analyzeFileSpecs([first, resolution])
+    expect(result.requiresReencoding).toBe(true)
+    expect(result.mismatches.join(' ')).toContain('Resolution')
+    expect(canUseStreamCopy(result, false)).toBe(false)
+    expect(formatAnalysisResult(result)).toContain('Re-encoding mode')
+  })
+
+  it('rejects stream copy for different sample rates or channel count', async () => {
+    for (const [other, reason] of [[sampleRate, 'Audio sample rate'], [mono, 'Audio channel count']]) {
+      const result = await analyzeFileSpecs([first, other])
+      expect(result.requiresReencoding).toBe(true)
+      expect(result.mismatches.join(' ')).toContain(reason)
     }
   })
 
-  describe('analyzeVideoFile', () => {
-    it('should extract video specifications from a valid video file', async () => {
-      // Note: This test requires a real video file
-      // In a real scenario, you would create test video files or use fixtures
-      // For now, we'll test the function structure
-      
-      const spec: VideoSpec = {
-        width: 1920,
-        height: 1080,
-        videoCodec: 'h264',
-        audioCodec: 'aac',
-        audioSampleRate: 44100,
-        pixelFormat: 'yuv420p',
-        frameRate: 30,
-        duration: 10
-      }
+  it('rejects stream copy for different codecs, pixel formats and frame rates', async () => {
+    for (const [other, reason] of [[differentCodec, 'Video codec'], [differentAudioCodec, 'Audio codec'],
+      [differentPixelFormat, 'Pixel format'], [differentFps, 'Frame rate']]) {
+      const result = await analyzeFileSpecs([first, other])
+      expect(result.requiresReencoding).toBe(true)
+      expect(result.mismatches.join(' ')).toContain(reason)
+    }
+  }, 30000)
 
-      expect(spec.width).toBe(1920)
-      expect(spec.height).toBe(1080)
-      expect(spec.videoCodec).toBe('h264')
-    })
-
-    it('should handle frame rate parsing correctly', () => {
-      // Test frame rate parsing logic
-      const parseFrameRate = (frameRate: string | undefined): number => {
-        if (!frameRate) return 30
-        
-        if (frameRate.includes('/')) {
-          const [num, den] = frameRate.split('/').map(Number)
-          if (den && den !== 0) {
-            return num / den
-          }
-        }
-        
-        const parsed = parseFloat(frameRate)
-        return isNaN(parsed) ? 30 : parsed
-      }
-
-      expect(parseFrameRate('30/1')).toBe(30)
-      expect(parseFrameRate('30000/1001')).toBeCloseTo(29.97, 2)
-      expect(parseFrameRate('29.97')).toBe(29.97)
-      expect(parseFrameRate(undefined)).toBe(30)
-    })
+  it('can copy two matching video-only streams, not a mixture of audio and silent video', async () => {
+    expect(await analyzeVideoFile(videoOnly)).toMatchObject({ audioCodec: 'none', audioChannels: 0, audioSampleRate: 0, streamLayout: 'video' })
+    expect((await analyzeFileSpecs([videoOnly, videoOnly])).allMatch).toBe(true)
+    const mixed = await analyzeFileSpecs([first, videoOnly])
+    expect(mixed.requiresReencoding).toBe(true)
+    expect(mixed.mismatches.join(' ')).toContain('Stream layout')
   })
 
-  describe('analyzeFileSpecs', () => {
-    it('should detect matching specifications', () => {
-      const spec1: VideoSpec = {
-        width: 1920,
-        height: 1080,
-        videoCodec: 'h264',
-        audioCodec: 'aac',
-        audioSampleRate: 44100,
-        pixelFormat: 'yuv420p',
-        frameRate: 30,
-        duration: 10
-      }
-
-      const spec2: VideoSpec = {
-        width: 1920,
-        height: 1080,
-        videoCodec: 'h264',
-        audioCodec: 'aac',
-        audioSampleRate: 44100,
-        pixelFormat: 'yuv420p',
-        frameRate: 30,
-        duration: 15
-      }
-
-      // Compare specs manually
-      const allMatch = 
-        spec1.width === spec2.width &&
-        spec1.height === spec2.height &&
-        spec1.videoCodec === spec2.videoCodec &&
-        spec1.audioCodec === spec2.audioCodec &&
-        Math.abs(spec1.audioSampleRate - spec2.audioSampleRate) <= 100 &&
-        Math.abs(spec1.frameRate - spec2.frameRate) <= 0.1 &&
-        spec1.pixelFormat === spec2.pixelFormat
-
-      expect(allMatch).toBe(true)
-    })
-
-    it('should detect resolution mismatch', () => {
-      const spec1: VideoSpec = {
-        width: 1920,
-        height: 1080,
-        videoCodec: 'h264',
-        audioCodec: 'aac',
-        audioSampleRate: 44100,
-        pixelFormat: 'yuv420p',
-        frameRate: 30,
-        duration: 10
-      }
-
-      const spec2: VideoSpec = {
-        width: 1280,
-        height: 720,
-        videoCodec: 'h264',
-        audioCodec: 'aac',
-        audioSampleRate: 44100,
-        pixelFormat: 'yuv420p',
-        frameRate: 30,
-        duration: 15
-      }
-
-      const resolutionMatch = spec1.width === spec2.width && spec1.height === spec2.height
-      expect(resolutionMatch).toBe(false)
-    })
-
-    it('should detect audio sample rate mismatch', () => {
-      const spec1: VideoSpec = {
-        width: 1920,
-        height: 1080,
-        videoCodec: 'h264',
-        audioCodec: 'aac',
-        audioSampleRate: 44100,
-        pixelFormat: 'yuv420p',
-        frameRate: 30,
-        duration: 10
-      }
-
-      const spec2: VideoSpec = {
-        width: 1920,
-        height: 1080,
-        videoCodec: 'h264',
-        audioCodec: 'aac',
-        audioSampleRate: 48000,
-        pixelFormat: 'yuv420p',
-        frameRate: 30,
-        duration: 15
-      }
-
-      const sampleRateMatch = Math.abs(spec1.audioSampleRate - spec2.audioSampleRate) <= 100
-      expect(sampleRateMatch).toBe(false)
-    })
-
-    it('should detect codec mismatch', () => {
-      const spec1: VideoSpec = {
-        width: 1920,
-        height: 1080,
-        videoCodec: 'h264',
-        audioCodec: 'aac',
-        audioSampleRate: 44100,
-        pixelFormat: 'yuv420p',
-        frameRate: 30,
-        duration: 10
-      }
-
-      const spec2: VideoSpec = {
-        width: 1920,
-        height: 1080,
-        videoCodec: 'vp9',
-        audioCodec: 'aac',
-        audioSampleRate: 44100,
-        pixelFormat: 'yuv420p',
-        frameRate: 30,
-        duration: 15
-      }
-
-      const codecMatch = spec1.videoCodec === spec2.videoCodec
-      expect(codecMatch).toBe(false)
-    })
+  it('rejects empty, audio-only, missing and corrupt inputs', async () => {
+    await expect(analyzeFileSpecs([])).rejects.toThrow('No video files')
+    await expect(analyzeVideoFile(audioOnly)).rejects.toThrow('No video stream')
+    await expect(analyzeFileSpecs([path.join(dir, 'missing.mp4')])).rejects.toThrow('Failed to analyze')
+    const bad = path.join(dir, 'bad.mp4')
+    fs.writeFileSync(bad, 'not a video')
+    await expect(analyzeVideoFile(bad)).rejects.toThrow('Failed to analyze video file')
+    expect(formatAnalysisResult({ targetSpec: null, specs: [], allMatch: false, requiresReencoding: true, mismatches: [] })).toContain('Target specification unavailable')
   })
 
-  describe('formatAnalysisResult', () => {
-    it('should format matching specs result correctly', () => {
-      const result = {
-        specs: [
-          {
-            width: 1920,
-            height: 1080,
-            videoCodec: 'h264',
-            audioCodec: 'aac',
-            audioSampleRate: 44100,
-            pixelFormat: 'yuv420p',
-            frameRate: 30,
-            duration: 10
-          }
-        ],
-        allMatch: true,
-        targetSpec: {
-          width: 1920,
-          height: 1080,
-          videoCodec: 'h264',
-          audioCodec: 'aac',
-          audioSampleRate: 44100,
-          pixelFormat: 'yuv420p',
-          frameRate: 30,
-          duration: 10
-        },
-        requiresReencoding: false,
-        mismatches: []
-      }
-
-      const formatted = formatAnalysisResult(result)
-      expect(formatted).toContain('matching specifications')
-      expect(formatted).toContain('Stream copy')
-    })
-
-    it('should format mismatched specs result correctly', () => {
-      const result = {
-        specs: [
-          {
-            width: 1920,
-            height: 1080,
-            videoCodec: 'h264',
-            audioCodec: 'aac',
-            audioSampleRate: 44100,
-            pixelFormat: 'yuv420p',
-            frameRate: 30,
-            duration: 10
-          },
-          {
-            width: 1280,
-            height: 720,
-            videoCodec: 'h264',
-            audioCodec: 'aac',
-            audioSampleRate: 48000,
-            pixelFormat: 'yuv420p',
-            frameRate: 30,
-            duration: 15
-          }
-        ],
-        allMatch: false,
-        targetSpec: {
-          width: 1920,
-          height: 1080,
-          videoCodec: 'h264',
-          audioCodec: 'aac',
-          audioSampleRate: 44100,
-          pixelFormat: 'yuv420p',
-          frameRate: 30,
-          duration: 10
-        },
-        requiresReencoding: true,
-        mismatches: [
-          'File 2: Resolution: 1920x1080 vs 1280x720, Audio sample rate: 44100Hz vs 48000Hz'
-        ]
-      }
-
-      const formatted = formatAnalysisResult(result)
-      expect(formatted).toContain('mismatched specifications')
-      expect(formatted).toContain('Re-encoding mode')
-      expect(formatted).toContain('1920x1080')
-      expect(formatted).toContain('Mismatches')
-    })
+  it('parses fractional rates without inventing a rate for missing or invalid data', () => {
+    expect(parseFrameRate('30000/1001')).toBeCloseTo(29.97)
+    expect(parseFrameRate('29.97')).toBe(29.97)
+    for (const invalid of [undefined, '0/0', '10/0', 'bad', '-1', 'Infinity', '10/1/1']) expect(parseFrameRate(invalid)).toBe(0)
   })
 
-  describe('Smart Concat Logic', () => {
-    it('should determine stream copy mode when all specs match and no effects', () => {
-      const allMatch = true
-      const enableFadeOut = false
-      const enableFadeIn = false
-      const enablePadding = false
-
-      const useStreamCopy = allMatch && !enableFadeOut && !enableFadeIn && !enablePadding
-
-      expect(useStreamCopy).toBe(true)
-    })
-
-    it('should determine re-encoding mode when specs mismatch', () => {
-      const allMatch = false
-      const enableFadeOut = false
-      const enableFadeIn = false
-      const enablePadding = false
-
-      const useStreamCopy = allMatch && !enableFadeOut && !enableFadeIn && !enablePadding
-
-      expect(useStreamCopy).toBe(false)
-    })
-
-    it('should determine re-encoding mode when fade effects are enabled', () => {
-      const allMatch = true
-      const enableFadeOut = true
-      const enableFadeIn = false
-      const enablePadding = false
-
-      const useStreamCopy = allMatch && !enableFadeOut && !enableFadeIn && !enablePadding
-
-      expect(useStreamCopy).toBe(false)
-    })
-
-    it('should determine re-encoding mode when padding is enabled', () => {
-      const allMatch = true
-      const enableFadeOut = false
-      const enableFadeIn = false
-      const enablePadding = true
-
-      const useStreamCopy = allMatch && !enableFadeOut && !enableFadeIn && !enablePadding
-
-      expect(useStreamCopy).toBe(false)
-    })
-  })
-
-  describe('Resolution Handling', () => {
-    it('should identify 1080p and 720p as different resolutions', () => {
-      const spec1080p: VideoSpec = {
-        width: 1920,
-        height: 1080,
-        videoCodec: 'h264',
-        audioCodec: 'aac',
-        audioSampleRate: 44100,
-        pixelFormat: 'yuv420p',
-        frameRate: 30,
-        duration: 10
-      }
-
-      const spec720p: VideoSpec = {
-        width: 1280,
-        height: 720,
-        videoCodec: 'h264',
-        audioCodec: 'aac',
-        audioSampleRate: 44100,
-        pixelFormat: 'yuv420p',
-        frameRate: 30,
-        duration: 10
-      }
-
-      const resolutionMatch = 
-        spec1080p.width === spec720p.width && 
-        spec1080p.height === spec720p.height
-
-      expect(resolutionMatch).toBe(false)
-      expect(spec1080p.width).toBe(1920)
-      expect(spec1080p.height).toBe(1080)
-      expect(spec720p.width).toBe(1280)
-      expect(spec720p.height).toBe(720)
-    })
-
-    it('should use first video as target spec for re-encoding', () => {
-      const specs: VideoSpec[] = [
-        {
-          width: 1920,
-          height: 1080,
-          videoCodec: 'h264',
-          audioCodec: 'aac',
-          audioSampleRate: 44100,
-          pixelFormat: 'yuv420p',
-          frameRate: 30,
-          duration: 10
-        },
-        {
-          width: 1280,
-          height: 720,
-          videoCodec: 'h264',
-          audioCodec: 'aac',
-          audioSampleRate: 48000,
-          pixelFormat: 'yuv420p',
-          frameRate: 30,
-          duration: 15
-        }
-      ]
-
-      const targetSpec = specs[0]
-
-      expect(targetSpec.width).toBe(1920)
-      expect(targetSpec.height).toBe(1080)
-      expect(targetSpec.audioSampleRate).toBe(44100)
-    })
+  it('rejects line breaks and NUL bytes before paths reach a concat manifest', () => {
+    const allowed = new Set(['.mp4'])
+    expect(validateFilePaths([first], allowed)).toEqual([first])
+    for (const name of ['line\nbreak.mp4', 'line\rbreak.mp4']) {
+      expect(() => validateFilePaths([path.join(dir, name)], allowed)).toThrow('line break')
+    }
+    expect(() => validateFilePaths([path.join(dir, 'bad\0.mp4')], allowed)).toThrow('null byte')
   })
 })
-
