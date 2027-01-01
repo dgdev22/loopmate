@@ -5,12 +5,14 @@ import { Job } from '@/types'
 type TFunction = ReturnType<typeof useTranslation>['t']
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
-import { List, Music, FileVideo, X, Copy, Check, Loader2 } from "lucide-react"
+import { List, Music, FileVideo, X, Copy, Check, Loader2, Repeat, Play } from "lucide-react"
 
 interface JobQueuePanelProps {
   jobs: Job[]
   onCancelJob: (jobId: string) => Promise<void>
   onRemoveJob: (jobId: string) => void
+  onResumeJob?: (jobId: string) => void
+  onExtendVideo?: (path: string) => void
 }
 
 // Style settings by status
@@ -154,14 +156,15 @@ function JobDetails({ job, t }: { job: Job; t: TFunction }) {
 }
 
 // Job action buttons component
-function JobActions({ job, onCancelJob, onRemoveJob, t }: {
+function JobActions({ job, onCancelJob, onRemoveJob, onResumeJob, t }: {
   job: Job
   onCancelJob: (id: string) => Promise<void>
   onRemoveJob: (id: string) => void
+  onResumeJob?: (id: string) => void
   t: TFunction
 }) {
   const isActive = job.status === 'waiting' || job.status === 'processing'
-  const isFinished = job.status === 'completed' || job.status === 'failed' || job.status === 'cancelled'
+  const isFinished = job.status === 'completed' || job.status === 'failed' || job.status === 'cancelled' || job.status === 'interrupted'
 
   if (!isActive && !isFinished) return null
 
@@ -177,6 +180,14 @@ function JobActions({ job, onCancelJob, onRemoveJob, t }: {
           aria-label={t('buttons.cancel')}
         >
           <X className="w-3.5 h-3.5" />
+        </Button>
+      )}
+
+      {job.status === 'interrupted' && onResumeJob && (
+        <Button size="sm" variant="ghost" data-testid="resume-job"
+          className="text-emerald-400 h-7 w-7 p-0"
+          onClick={() => onResumeJob(job.id)} title={t('resume.resume')} aria-label={t('resume.resume')}>
+          <Play className="w-3.5 h-3.5" />
         </Button>
       )}
 
@@ -265,16 +276,18 @@ function TimestampSnippet({ timestampText, t }: { timestampText: string; t: TFun
 }
 
 // Individual job card component
-function JobCard({ job, onCancelJob, onRemoveJob, t }: {
+function JobCard({ job, onCancelJob, onRemoveJob, onResumeJob, onExtendVideo, t }: {
   job: Job
   onCancelJob: (id: string) => Promise<void>
   onRemoveJob: (id: string) => void
+  onResumeJob?: (id: string) => void
+  onExtendVideo?: (path: string) => void
   t: TFunction
 }) {
   const statusTranslationKey = `status.${job.status}`
 
   return (
-    <div className={`p-4 border rounded-lg transition-all ${getJobCardStyles(job.status)}`}>
+    <div data-testid="queue-job" data-job-id={job.id} data-status={job.status} className={`p-4 border rounded-lg transition-all ${getJobCardStyles(job.status)}`}>
       <div className="flex items-start gap-4">
         <JobThumbnail job={job} />
 
@@ -295,6 +308,7 @@ function JobCard({ job, onCancelJob, onRemoveJob, t }: {
               job={job}
               onCancelJob={onCancelJob}
               onRemoveJob={onRemoveJob}
+              onResumeJob={onResumeJob}
               t={t}
             />
           </div>
@@ -306,6 +320,18 @@ function JobCard({ job, onCancelJob, onRemoveJob, t }: {
           <Progress value={job.progress} className="h-2" />
           <p className="text-xs text-emerald-400 mt-1">{job.progress}%</p>
         </div>
+      )}
+
+      {job.status === 'completed' && typeof job.result === 'string' && job.result && onExtendVideo && (
+        <Button
+          size="sm"
+          variant="ghost"
+          className="mt-2 w-full text-blue-300 hover:bg-blue-950"
+          onClick={() => onExtendVideo(job.result!)}
+        >
+          <Repeat className="w-3 h-3 mr-1" />
+          {t('loopPresets.extendOutput')}
+        </Button>
       )}
 
       {job.status === 'completed' && (job.type === 'video-concat' || job.type === 'music-video') && job.timestampText && (
@@ -327,7 +353,7 @@ function EmptyState({ t }: { t: TFunction }) {
 }
 
 // Main component
-export function JobQueuePanel({ jobs, onCancelJob, onRemoveJob }: JobQueuePanelProps) {
+export function JobQueuePanel({ jobs, onCancelJob, onRemoveJob, onResumeJob, onExtendVideo }: JobQueuePanelProps) {
   const { t } = useTranslation()
   const waitingCount = jobs.filter(j => j.status === 'waiting').length
 
@@ -347,6 +373,8 @@ export function JobQueuePanel({ jobs, onCancelJob, onRemoveJob }: JobQueuePanelP
               job={job}
               onCancelJob={onCancelJob}
               onRemoveJob={onRemoveJob}
+              onResumeJob={onResumeJob}
+              onExtendVideo={onExtendVideo}
               t={t}
             />
           ))}

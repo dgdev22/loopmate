@@ -22,7 +22,7 @@ export default defineConfig({
     /* Take screenshots */
     screenshot: 'only-on-failure',
     /* Record video */
-    video: 'retain-on-failure',
+    video: process.env.PW_CHROMIUM_EXECUTABLE_PATH ? 'off' : 'retain-on-failure',
     /* Trace */
     trace: 'on-first-retry',
   },
@@ -33,6 +33,9 @@ export default defineConfig({
       name: 'electron',
       use: {
         ...devices['Desktop Chrome'],
+        ...(process.env.PW_CHROMIUM_EXECUTABLE_PATH ? {
+          launchOptions: { executablePath: process.env.PW_CHROMIUM_EXECUTABLE_PATH }
+        } : {}),
         viewport: { width: 1280, height: 720 },
         // Electron app URL (development mode)
         baseURL: 'http://localhost:5173',

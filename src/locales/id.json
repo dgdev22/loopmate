@@ -1,4 +1,46 @@
 {
+  "creator": {
+    "title": "Templat kreator",
+    "checking": "Memeriksa akses…",
+    "lockedTitle": "Otomatisasi kreator akan hadir di Pro",
+    "lockedDescription": "Simpan templat yang dapat digunakan ulang dan buat beberapa video dari pilihan lagu. Alat gratis tetap tersedia.",
+    "preview": "Pratinjau pengembangan — belum ada pembelian.",
+    "saveCurrent": "Simpan pengaturan saat ini",
+    "namePlaceholder": "Nama templat (mis. daftar putar kafe)",
+    "saveTemplate": "Simpan templat",
+    "saveHint": "Menyimpan sampul, urutan lagu, dan transisi secara lokal.",
+    "savedTemplates": "Templat tersimpan",
+    "templateSummary": "{{count}} lagu · {{cover}}",
+    "noCover": "Tanpa sampul",
+    "loadTemplate": "Muat templat",
+    "deleteTemplate": "Hapus templat",
+    "confirmDelete": "Hapus “{{name}}”? File media tidak akan dihapus.",
+    "loadHint": "Memuat akan mengganti musik, sampul, dan transisi saat ini.",
+    "batchTitle": "Pembuatan video massal",
+    "batchHint": "Terapkan sampul dan transisi pada lagu baru. Grup mengikuti urutan pemilihan; grup terakhir bisa lebih kecil.",
+    "chooseTracks": "Pilih file audio",
+    "tracksPerVideo": "Lagu per video",
+    "batchCount": "{{tracks}} lagu → {{count}} video",
+    "queueVideos": "Tambahkan {{count}} video ke antrean",
+    "batchQueued": "{{count}} video ditambahkan ke antrean.",
+    "errors": {
+      "notEntitled": "Alat kreator tidak tersedia dalam versi ini.",
+      "invalidInput": "Periksa nama, pengaturan, atau ukuran grup.",
+      "missingFile": "File media hilang, tidak dapat dibaca, atau tidak didukung.",
+      "duplicateName": "Nama templat ini sudah ada.",
+      "limitReached": "Batas tercapai (50 templat atau 100 lagu).",
+      "notFound": "Templat sudah tidak ada.",
+      "storageError": "Tidak dapat mengakses templat. Coba lagi."
+    }
+  },
+  "loopPresets": {
+    "target": "Durasi pemutaran target",
+    "hours": "{{count}} jam",
+    "completeCopies": "Ulangi klip utuh hingga mencapai target. Periksa perkiraan durasi.",
+    "durationUnavailable": "Tersedia setelah durasi video terdeteksi. Jumlah pengulangan juga bisa diisi manual.",
+    "invalidIterations": "Masukkan bilangan bulat positif dalam rentang yang didukung.",
+    "extendOutput": "Perpanjang video ini"
+  },
   "app": {
     "title": "LoopMate",
     "tagline": "Crie vídeos em 1 minuto, mesmo para iniciantes"

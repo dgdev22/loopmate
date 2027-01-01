@@ -12,8 +12,10 @@ interface RightPanelProps {
   history: HistoryItem[]
   onCancelJob: (jobId: string) => Promise<void>
   onRemoveJob: (jobId: string) => void
+  onResumeJob?: (jobId: string) => void
   onDeleteHistoryItem: (id: string) => void
   onClearHistory: () => void
+  onExtendVideo?: (path: string) => void
 }
 
 // Tab button style helper
@@ -79,8 +81,10 @@ export function RightPanel({
   history,
   onCancelJob,
   onRemoveJob,
+  onResumeJob,
   onDeleteHistoryItem,
-  onClearHistory
+  onClearHistory,
+  onExtendVideo
 }: RightPanelProps) {
   const { t } = useTranslation()
   const [view, setView] = useState<ViewType>('queue')
@@ -131,6 +135,8 @@ export function RightPanel({
               jobs={jobs}
               onCancelJob={onCancelJob}
               onRemoveJob={onRemoveJob}
+              onResumeJob={onResumeJob}
+              onExtendVideo={onExtendVideo}
             />
           )}
 
@@ -139,6 +145,7 @@ export function RightPanel({
               history={history}
               onDeleteItem={onDeleteHistoryItem}
               onClearHistory={onClearHistory}
+              onExtendVideo={onExtendVideo}
             />
           )}
         </div>

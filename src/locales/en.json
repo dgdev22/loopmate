@@ -1,4 +1,46 @@
 {
+  "creator": {
+    "title": "Creator templates",
+    "checking": "Checking access…",
+    "lockedTitle": "Creator automation is coming to Pro",
+    "lockedDescription": "Save reusable templates and make multiple videos from one track selection. Your existing free tools are still available.",
+    "preview": "Development preview — no purchase has been made.",
+    "saveCurrent": "Save current setup",
+    "namePlaceholder": "Template name (e.g. Cafe playlist)",
+    "saveTemplate": "Save template",
+    "saveHint": "Saves the cover, ordered track list and transition settings locally.",
+    "savedTemplates": "Saved templates",
+    "templateSummary": "{{count}} track(s) · {{cover}}",
+    "noCover": "No cover",
+    "loadTemplate": "Load template",
+    "deleteTemplate": "Delete template",
+    "confirmDelete": "Delete “{{name}}”? The media files will not be deleted.",
+    "loadHint": "Loading replaces the current music, cover and transition settings.",
+    "batchTitle": "Batch video creation",
+    "batchHint": "Use this template’s cover and transitions with newly selected tracks. Groups follow selection order; the last group can be smaller.",
+    "chooseTracks": "Choose audio files",
+    "tracksPerVideo": "Tracks per video",
+    "batchCount": "{{tracks}} track(s) → {{count}} video(s)",
+    "queueVideos": "Queue {{count}} video(s)",
+    "batchQueued": "Queued {{count}} video(s).",
+    "errors": {
+      "notEntitled": "Creator tools are not available in this build.",
+      "invalidInput": "Check the template name, settings or group size.",
+      "missingFile": "A media file is missing, unreadable, or unsupported.",
+      "duplicateName": "This template name already exists.",
+      "limitReached": "The limit has been reached (50 templates or 100 tracks).",
+      "notFound": "The template no longer exists.",
+      "storageError": "Could not access saved templates. Please try again."
+    }
+  },
+  "loopPresets": {
+    "target": "Target playback length",
+    "hours": "{{count}} h",
+    "completeCopies": "Repeats whole clips to reach at least the target. Check the estimated length below.",
+    "durationUnavailable": "Target lengths are available after the video duration is detected. You can still enter a repeat count manually.",
+    "invalidIterations": "Enter a positive whole repeat count within the supported range.",
+    "extendOutput": "Extend this video"
+  },
   "app": {
     "title": "LoopMate",
     "tagline": "Create videos in 1 minute, even for beginners"

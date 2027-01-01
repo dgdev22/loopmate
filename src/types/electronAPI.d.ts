@@ -1,4 +1,5 @@
 import type { Job } from './index.js'
+import type { CreatorJobDraft, CreatorResult, CreatorTemplate, CreatorTemplateDraft, ProAccess } from './creator.js'
 
 export {}
 
@@ -39,6 +40,14 @@ declare global {
       // Progress / cancel
       onProgress: (callback: (p: number) => void) => () => void
       cancelCurrentJob: () => Promise<void>
+
+      // Creator workflow
+      getCreatorAccess: () => Promise<ProAccess>
+      listCreatorTemplates: () => Promise<CreatorResult<CreatorTemplate[]>>
+      saveCreatorTemplate: (draft: CreatorTemplateDraft) => Promise<CreatorResult<CreatorTemplate[]>>
+      loadCreatorTemplate: (id: string) => Promise<CreatorResult<CreatorTemplate>>
+      removeCreatorTemplate: (id: string) => Promise<CreatorResult<CreatorTemplate[]>>
+      prepareCreatorBatch: (id: string, paths: string[], groupSize: number) => Promise<CreatorResult<CreatorJobDraft[]>>
 
       // Settings
       getLanguage: () => Promise<{ language: string }>

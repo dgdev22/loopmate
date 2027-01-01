@@ -7,7 +7,7 @@ import ffmpeg from 'fluent-ffmpeg'
 import Store from 'electron-store'
 import { initializeLogger, log, logFilePath, logFileDir } from './utils/logger.js'
 import { safeRm, safeRmSync } from './utils/fsSafe.js'
-import { collapseHomeInJson, expandHomeInJson } from './utils/privacyPaths.js'
+import { collapseHomeInJson, expandHomeInJson, collapseHomeInString, expandHomeInString } from './utils/privacyPaths.js'
 import {
   validateVideoFilePath,
   validateAudioFilePath,
@@ -27,6 +27,9 @@ import {
   extractFirstFrameAsThumbnail
 } from './utils/ffmpeg/index.js'
 import type { FfmpegMetadata } from './utils/ffmpeg/types.js'
+import { streamLoopOption } from '../src/lib/loopDuration.js'
+import { createAccessResolver, createCreatorService } from './utils/creatorPro.js'
+import type { CreatorTemplate } from '../src/types/creator.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -200,6 +203,7 @@ interface Job {
 
 interface StoreSchema {
   queue?: Job[]
+  creatorTemplates?: CreatorTemplate[]
 }
 const store = new Store<StoreSchema>({
   defaults: {}
@@ -735,6 +739,53 @@ const DEFAULT_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.bmp', '.gi
 const DEFAULT_VIDEO_EXTENSIONS = ['.mp4', '.mkv', '.mov', '.avi', '.webm', '.flv', '.wmv']
 const DEFAULT_AUDIO_EXTENSIONS = ['.mp3', '.wav', '.aac', '.ogg', '.flac', '.m4a', '.wma', '.opus', '.aiff', '.aif', '.alac']
 
+// Pro gets a developer preview only in an unpackaged non-Store development run.
+// No commerce provider is registered until a real Store add-on can be verified.
+const getCreatorAccess = createAccessResolver({
+  isPackaged,
+  isDevelopment: isDev,
+  isStoreBuild: isStoreBuild()
+})
+
+const creatorService = createCreatorService({
+  getAccess: getCreatorAccess,
+  read: () => {
+    const records = store.get('creatorTemplates', [])
+    if (!Array.isArray(records)) return records
+    // Expand only path fields, never user-defined names.
+    return records.map(record => ({
+      ...record,
+      imagePath: typeof record?.imagePath === 'string' ? expandHomeInString(record.imagePath) : record?.imagePath,
+      audioPaths: Array.isArray(record?.audioPaths)
+        ? record.audioPaths.map(value => typeof value === 'string' ? expandHomeInString(value) : value)
+        : record?.audioPaths
+    }))
+  },
+  write: records => store.set('creatorTemplates', records.map(record => ({
+    ...record,
+    imagePath: collapseHomeInString(record.imagePath),
+    audioPaths: record.audioPaths.map(collapseHomeInString)
+  }))),
+  validateFile: (filePath, kind) => {
+    if (!path.isAbsolute(filePath)) throw new Error('Expected absolute media path')
+    const validatedPath = kind === 'image'
+      ? validateImageFilePath(filePath, store.get('settings.fileExtensions.image', DEFAULT_IMAGE_EXTENSIONS) as string[])
+      : validateAudioFilePath(filePath, store.get('settings.fileExtensions.audio', DEFAULT_AUDIO_EXTENSIONS) as string[])
+    if (!fs.statSync(validatedPath).isFile()) throw new Error('Expected a media file')
+    fs.accessSync(validatedPath, fs.constants.R_OK)
+    return validatedPath
+  }
+})
+
+ipcMain.handle('creator:access', () => getCreatorAccess())
+ipcMain.handle('creator:list', () => creatorService.list())
+ipcMain.handle('creator:save', (_event, draft: unknown) => creatorService.save(draft))
+ipcMain.handle('creator:load', (_event, id: unknown) => creatorService.load(id))
+ipcMain.handle('creator:remove', (_event, id: unknown) => creatorService.remove(id))
+ipcMain.handle('creator:prepare-batch', (_event, id: unknown, paths: unknown, groupSize: unknown) =>
+  creatorService.prepareBatch(id, paths, groupSize))
+
+
 ipcMain.handle('settings:get-file-extensions', async () => {
   return {
     image: store.get('settings.fileExtensions.image', DEFAULT_IMAGE_EXTENSIONS) as string[],
@@ -990,14 +1041,17 @@ ipcMain.handle('video:process', async (_event, { inputPath, iterations }) => {
   resetProgress()
   
   try {
-    const ext = path.extname(inputPath)
-    const desiredPath = inputPath.replace(ext, `_looped_${iterations}x${ext}`)
+    const loopOption = streamLoopOption(iterations)
+    const videoExtensions = store.get('settings.fileExtensions.video', DEFAULT_VIDEO_EXTENSIONS) as string[]
+    const validatedPath = validateVideoFilePath(inputPath, new Set(videoExtensions))
+    const ext = path.extname(validatedPath)
+    const desiredPath = validatedPath.slice(0, -ext.length) + `_looped_${iterations}x${ext}`
     const outPath = getSafeOutputPath(desiredPath)
 
     return new Promise((resolve, reject) => {
       log.info('[FFmpeg] Starting video processing...')
-      const command = ffmpeg(inputPath)
-        .inputOptions([`-stream_loop ${iterations - 1}`])
+      const command = ffmpeg(validatedPath)
+        .inputOptions([loopOption])
         .outputOptions(['-c copy'])  // Fast processing (no re-encoding)
         .on('progress', (p) => {
           // Guardrail: limit to 0-99%

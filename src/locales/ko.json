@@ -1,4 +1,46 @@
 {
+  "creator": {
+    "title": "크리에이터 템플릿",
+    "checking": "이용 권한 확인 중…",
+    "lockedTitle": "Pro 제작 자동화 준비 중",
+    "lockedDescription": "템플릿을 저장하고 여러 영상을 한 번에 만들 수 있습니다. 기존 무료 도구는 계속 이용할 수 있습니다.",
+    "preview": "개발용 미리보기 — 구매된 상태가 아닙니다.",
+    "saveCurrent": "현재 설정 저장",
+    "namePlaceholder": "템플릿 이름 (예: 카페 플레이리스트)",
+    "saveTemplate": "템플릿 저장",
+    "saveHint": "커버 이미지, 음악 순서, 전환 설정을 로컬에 저장합니다.",
+    "savedTemplates": "저장된 템플릿",
+    "templateSummary": "음악 {{count}}곡 · {{cover}}",
+    "noCover": "커버 없음",
+    "loadTemplate": "템플릿 불러오기",
+    "deleteTemplate": "템플릿 삭제",
+    "confirmDelete": "‘{{name}}’을 삭제하시겠어요? 원본 미디어 파일은 삭제되지 않습니다.",
+    "loadHint": "불러오면 현재 음악, 커버 및 전환 설정이 바뀝니다.",
+    "batchTitle": "영상 일괄 제작",
+    "batchHint": "새로 선택한 음악에 템플릿 커버와 전환 설정을 적용합니다. 선택 순서대로 묶으며 마지막 묶음은 더 작을 수 있습니다.",
+    "chooseTracks": "음악 파일 선택",
+    "tracksPerVideo": "영상당 곡 수",
+    "batchCount": "{{tracks}}곡 → 영상 {{count}}개",
+    "queueVideos": "영상 {{count}}개 큐에 추가",
+    "batchQueued": "영상 {{count}}개를 큐에 추가했습니다.",
+    "errors": {
+      "notEntitled": "이 빌드에서는 크리에이터 도구를 사용할 수 없습니다.",
+      "invalidInput": "템플릿 이름, 설정 또는 묶음 크기를 확인하세요.",
+      "missingFile": "미디어 파일이 없거나 읽을 수 없거나 지원되지 않는 형식입니다.",
+      "duplicateName": "동일한 템플릿 이름이 있습니다.",
+      "limitReached": "허용 한도에 도달했습니다 (템플릿 50개 또는 음악 100곡).",
+      "notFound": "템플릿이 더 이상 존재하지 않습니다.",
+      "storageError": "저장된 템플릿에 접근하지 못했습니다. 다시 시도하세요."
+    }
+  },
+  "loopPresets": {
+    "target": "목표 재생 시간",
+    "hours": "{{count}}시간",
+    "completeCopies": "영상을 통째로 반복해 목표 시간 이상으로 늘립니다. 아래 예상 재생 시간을 확인하세요.",
+    "durationUnavailable": "영상 길이를 확인한 뒤 목표 재생 시간을 선택할 수 있습니다. 반복 횟수를 직접 입력할 수도 있습니다.",
+    "invalidIterations": "지원 범위 내에서 1 이상의 정수 반복 횟수를 입력하세요.",
+    "extendOutput": "이 영상 길이 늘리기"
+  },
   "app": {
     "title": "LoopMate",
     "tagline": "초보자도 1분 만에 끝내는 영상 제작"

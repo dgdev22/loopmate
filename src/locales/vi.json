@@ -1,4 +1,46 @@
 {
+  "creator": {
+    "title": "Mẫu sáng tạo",
+    "checking": "Đang kiểm tra quyền truy cập…",
+    "lockedTitle": "Tự động hóa sáng tạo sắp có trong Pro",
+    "lockedDescription": "Lưu mẫu để tái sử dụng và tạo nhiều video từ các bài hát đã chọn. Các công cụ miễn phí vẫn khả dụng.",
+    "preview": "Bản xem trước dành cho phát triển — chưa mua.",
+    "saveCurrent": "Lưu cài đặt hiện tại",
+    "namePlaceholder": "Tên mẫu (ví dụ: danh sách nhạc quán cà phê)",
+    "saveTemplate": "Lưu mẫu",
+    "saveHint": "Lưu ảnh bìa, thứ tự bài hát và hiệu ứng chuyển tiếp trên thiết bị.",
+    "savedTemplates": "Mẫu đã lưu",
+    "templateSummary": "{{count}} bài · {{cover}}",
+    "noCover": "Không có ảnh bìa",
+    "loadTemplate": "Tải mẫu",
+    "deleteTemplate": "Xóa mẫu",
+    "confirmDelete": "Xóa “{{name}}”? Các tệp phương tiện sẽ không bị xóa.",
+    "loadHint": "Tải mẫu sẽ thay thế nhạc, ảnh bìa và hiệu ứng chuyển tiếp hiện tại.",
+    "batchTitle": "Tạo video hàng loạt",
+    "batchHint": "Áp dụng ảnh bìa và hiệu ứng chuyển tiếp cho các bài mới. Nhóm theo thứ tự chọn; nhóm cuối có thể ít bài hơn.",
+    "chooseTracks": "Chọn tệp âm thanh",
+    "tracksPerVideo": "Số bài mỗi video",
+    "batchCount": "{{tracks}} bài → {{count}} video",
+    "queueVideos": "Đưa {{count}} video vào hàng đợi",
+    "batchQueued": "Đã đưa {{count}} video vào hàng đợi.",
+    "errors": {
+      "notEntitled": "Công cụ không khả dụng trong phiên bản này.",
+      "invalidInput": "Kiểm tra tên, cài đặt hoặc kích thước nhóm.",
+      "missingFile": "Tệp phương tiện bị thiếu, không đọc được hoặc không được hỗ trợ.",
+      "duplicateName": "Tên mẫu này đã tồn tại.",
+      "limitReached": "Đã đạt giới hạn (50 mẫu hoặc 100 bài).",
+      "notFound": "Mẫu không còn tồn tại.",
+      "storageError": "Không thể truy cập mẫu. Vui lòng thử lại."
+    }
+  },
+  "loopPresets": {
+    "target": "Thời lượng phát mục tiêu",
+    "hours": "{{count}} giờ",
+    "completeCopies": "Lặp lại toàn bộ video đến ít nhất thời lượng mục tiêu. Xem thời lượng ước tính.",
+    "durationUnavailable": "Khả dụng khi xác định được thời lượng video. Bạn cũng có thể nhập số lần lặp.",
+    "invalidIterations": "Nhập số lần lặp nguyên dương trong phạm vi hỗ trợ.",
+    "extendOutput": "Kéo dài video này"
+  },
   "app": {
     "title": "LoopMate",
     "tagline": "Crie vídeos em 1 minuto, mesmo para iniciantes"

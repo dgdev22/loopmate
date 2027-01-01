@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from './i18n'
 import { Button } from "@/components/ui/button"
@@ -12,8 +12,12 @@ import { SettingsTab } from "@/components/tabs/SettingsTab"
 import { UpdateNotification } from "@/components/UpdateNotification"
 import { ErrorModal } from "@/components/ErrorModal"
 import { RightPanel } from "@/components/RightPanel"
+import { CreatorTemplates } from "@/components/CreatorTemplates"
+import type { CreatorJobDraft, CreatorTemplate } from "@/types/creator"
+import { createQueuedJobs, restoreQueue, snapshotQueue } from "@/lib/queueState"
 import { ToastContainer, Toast } from "@/components/Toast"
-import { calculateTimestamps } from "@/lib/timestampUtils"
+import { calculateTimestamps, formatTimestamp } from "@/lib/timestampUtils"
+import { isValidLoopIterations, iterationsForTargetDuration, MAX_LOOP_ITERATIONS } from "@/lib/loopDuration"
 import confetti from 'canvas-confetti'
 import { useSettingsStore } from "@/store/useSettingsStore"
 import { useHistory } from "@/hooks/useHistory"
@@ -31,6 +35,7 @@ export default function App() {
   // State management
   const [loopFile, setLoopFile] = useState<string | null>(null)
   const [loopVideoDuration, setLoopVideoDuration] = useState<number>(0) // Video duration (seconds)
+  const loopDurationRequest = useRef(0)
   const [iterations, setIterations] = useState(10)
   const [bgImage, setBgImage] = useState<string | null>(null)
   const [bgImageDataUrl, setBgImageDataUrl] = useState<string | null>(null) // Base64 data URL for preview
@@ -53,6 +58,10 @@ export default function App() {
   // Job queue management
   const [jobs, setJobs] = useState<Job[]>([])
   const [currentJobId, setCurrentJobId] = useState<string | null>(null)
+  const activeJobRef = useRef<string | null>(null)
+  const cancelledActiveJobRef = useRef<string | null>(null)
+  const [queueLoaded, setQueueLoaded] = useState(false)
+  const lastQueueSnapshot = useRef<string | null>(null)
   
   // Currently selected menu
   const [selectedMenu, setSelectedMenu] = useState<'image-music' | 'loop' | 'concat' | 'settings'>('image-music')
@@ -95,10 +104,6 @@ export default function App() {
   // Donation UI visibility (hide in store builds, macOS, or dev mode)
   const [shouldHideDonationState, setShouldHideDonationState] = useState(false)
 
-  // Load settings and recover queue
-  const [, setShowResumeModal] = useState(false)
-  const [, setInterruptedTasks] = useState<Job[]>([])
-
   // Initialize platform info and check if donation UI should be hidden
   useEffect(() => {
     const checkDonationVisibility = async () => {
@@ -132,22 +137,11 @@ export default function App() {
       if (window.electronAPI?.getQueue) {
         try {
           const queueResult = await window.electronAPI.getQueue()
-          if (queueResult.queue && queueResult.queue.length > 0) {
-            // Find jobs in interrupted or waiting status
-            const recoverableTasks = queueResult.queue.filter(job => 
-              job.status === 'interrupted' || job.status === 'waiting'
-            )
-            
-            if (recoverableTasks.length > 0) {
-              setInterruptedTasks(recoverableTasks)
-              setShowResumeModal(true)
-              // Add to queue first (in interrupted status)
-              setJobs(queueResult.queue)
-            } else {
-              // If no recoverable tasks, just load
-              setJobs(queueResult.queue)
-            }
-          }
+          const restoredJobs = restoreQueue(queueResult.queue ?? [])
+          // Do not discard jobs selected while the asynchronous initial load was in flight.
+          setJobs(previous => [...restoredJobs, ...previous.filter(job =>
+            !restoredJobs.some(restored => restored.id === job.id))])
+          setQueueLoaded(true)
         } catch (e) {
           console.error('Failed to load queue:', e)
         }
@@ -156,6 +150,21 @@ export default function App() {
     }
     loadSettings()
   }, [])
+
+  useEffect(() => {
+    const api = window.electronAPI
+    if (!queueLoaded || !api?.saveQueue) return
+    const queue = snapshotQueue(jobs)
+    const serialized = JSON.stringify(queue)
+    if (lastQueueSnapshot.current === serialized) return
+    lastQueueSnapshot.current = serialized
+    void api.saveQueue({ queue }).then(result => {
+      if (!result.success && lastQueueSnapshot.current === serialized) lastQueueSnapshot.current = null
+    }).catch(error => {
+      if (lastQueueSnapshot.current === serialized) lastQueueSnapshot.current = null
+      console.error('Failed to save queue:', error)
+    })
+  }, [jobs, queueLoaded])
 
   // Load file extension settings
   useEffect(() => {
@@ -312,8 +321,8 @@ export default function App() {
     clearHistory()
     
     // Clear job queue
+    if (activeJobRef.current) void cancelJob(activeJobRef.current)
     setJobs([])
-    setCurrentJobId(null)
     
     // Show success message
     showToast({
@@ -406,27 +415,29 @@ export default function App() {
 
   // Update video file (also used in drag and drop)
   const updateLoopFile = async (path: string) => {
+    const request = ++loopDurationRequest.current
     setLoopFile(path)
+    setLoopVideoDuration(0)
     try {
       const duration = await window.electronAPI?.getVideoDuration(path)
-      if (!duration) {
-        setLoopVideoDuration(0)
-        return
+      if (request === loopDurationRequest.current && typeof duration === 'number'
+          && Number.isFinite(duration) && duration > 0) {
+        setLoopVideoDuration(duration)
       }
-      setLoopVideoDuration(duration)
     } catch (e) {
       console.error('Failed to analyze video duration:', e)
-      setLoopVideoDuration(0)
     }
   }
 
-  // Calculate estimated video time (minutes:seconds format)
+  const extendOutput = (path: string) => {
+    setSelectedMenu('loop')
+    void updateLoopFile(path)
+  }
+
+  // Loop presets use complete copies, so the estimated duration may exceed the target.
   const getEstimatedTime = () => {
-    if (!loopVideoDuration || loopVideoDuration === 0) return null
-    const totalSeconds = Math.round(loopVideoDuration * iterations)
-    const minutes = Math.floor(totalSeconds / 60)
-    const seconds = totalSeconds % 60
-    return `${minutes}${t('time.minutes')} ${seconds}${t('time.seconds')}`
+    if (loopVideoDuration <= 0 || !isValidLoopIterations(iterations)) return null
+    return formatTimestamp(Math.round(loopVideoDuration * iterations))
   }
 
   // Return processing stage text
@@ -616,30 +627,46 @@ export default function App() {
     }
   }
 
-  // Add job to queue
-  const addJob = (job: Omit<Job, 'id' | 'status' | 'progress' | 'createdAt'>) => {
-    const newJob: Job = {
-      ...job,
-      id: Date.now().toString(),
-      status: 'waiting',
-      progress: 0,
-      createdAt: Date.now()
-    }
-    setJobs(prev => [...prev, newJob])
-    return newJob.id
+  // Add an entire batch atomically, with unique IDs even within the same millisecond.
+  const addJobs = (drafts: Omit<Job, 'id' | 'status' | 'progress' | 'createdAt'>[]) => {
+    const queued = createQueuedJobs(drafts, () => crypto.randomUUID(), Date.now())
+    setJobs(previous => [...previous, ...queued])
+    return queued.map(job => job.id)
   }
 
-  // Cancel job
+  const addJob = (job: Omit<Job, 'id' | 'status' | 'progress' | 'createdAt'>) => addJobs([job])[0]
+
+  const applyCreatorTemplate = (template: CreatorTemplate) => {
+    setBgImage(template.imagePath || null)
+    setAudioFiles([...template.audioPaths])
+    setEnableMusicPadding(template.enablePadding)
+    setMusicPaddingDuration(template.paddingDuration)
+    setEnableMusicFadeOut(template.enableFadeOut)
+    setMusicFadeOutDuration(template.fadeOutDuration)
+  }
+
+  const queueCreatorBatch = (drafts: CreatorJobDraft[]) => {
+    addJobs(drafts)
+  }
+
+  // Keep the worker occupied until the cancelled IPC operation actually settles.
+  // Otherwise the next job can start while FFmpeg is still cleaning up.
   const cancelJob = async (jobId: string) => {
-    setJobs(prev => prev.map(job => 
+    if (activeJobRef.current === jobId) {
+      if (cancelledActiveJobRef.current === jobId) return
+      cancelledActiveJobRef.current = jobId
+    }
+    setJobs(prev => prev.map(job =>
       job.id === jobId && (job.status === 'waiting' || job.status === 'processing')
         ? { ...job, status: 'cancelled' as JobStatus }
         : job
     ))
-    
-    if (currentJobId === jobId) {
-      await window.electronAPI?.cancelCurrentJob?.()
-      setCurrentJobId(null)
+    if (activeJobRef.current === jobId) {
+      try {
+        await window.electronAPI?.cancelCurrentJob?.()
+      } catch (error) {
+        console.error('Failed to cancel active job:', error)
+      }
     }
   }
 
@@ -650,13 +677,22 @@ export default function App() {
 
 
 
+  const resumeJob = (jobId: string) => {
+    setJobs(previous => previous.map(job =>
+      job.id === jobId && job.status === 'interrupted'
+        ? { ...job, status: 'waiting', progress: 0, startedAt: undefined, completedAt: undefined }
+        : job
+    ))
+  }
+
   // Process job
   const processNextJob = async () => {
-    if (currentJobId !== null) return // Already processing
+    if (activeJobRef.current !== null) return // Already processing
     
     const nextJob = jobs.find(job => job.status === 'waiting')
     if (!nextJob) return
     
+    activeJobRef.current = nextJob.id
     setCurrentJobId(nextJob.id)
     const jobStartTime = Date.now()
     setJobs(prev => prev.map(job => 
@@ -719,6 +755,8 @@ export default function App() {
         throw new Error('Unknown job type')
       }
       
+      if (cancelledActiveJobRef.current === nextJob.id) return
+
       const jobEndTime = Date.now()
       const jobDuration = jobEndTime - jobStartTime
       
@@ -795,6 +833,7 @@ export default function App() {
       })
       
     } catch (error) {
+      if (cancelledActiveJobRef.current === nextJob.id) return
       // Error handling
       const errorMessage = error instanceof Error ? error.message : String(error)
       const errorStack = error instanceof Error ? error.stack : undefined
@@ -858,6 +897,8 @@ export default function App() {
         duration: 5000
       })
     } finally {
+      activeJobRef.current = null
+      cancelledActiveJobRef.current = null
       setCurrentJobId(null)
       setProgress(0)  // Reset progress for next job
     }
@@ -913,10 +954,10 @@ export default function App() {
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedMenu, audioFiles.length, loopFile, videoFiles.length, currentJobId])
+  }, [selectedMenu, audioFiles, loopFile, iterations, loopVideoDuration, enableMusicPadding, musicPaddingDuration, enableMusicFadeOut, musicFadeOutDuration, videoFiles, enablePadding, paddingDuration, enableFadeOut, fadeOutDuration, enableFadeIn, currentJobId])
 
   const handleLoopProcess = () => {
-    if (!loopFile) return
+    if (!loopFile || !isValidLoopIterations(iterations)) return
     
     const fileName = loopFile.split(/[/\\]/).pop() || t('common.video')
     addJob({
@@ -1457,6 +1498,19 @@ export default function App() {
                     ? t('buttons.addToQueueWithMusic', { count: audioFiles.length })
                     : t('buttons.addToQueue')}
                 </Button>
+
+                <CreatorTemplates
+                  current={{
+                    imagePath: bgImage || '',
+                    audioPaths: audioFiles,
+                    enablePadding: enableMusicPadding,
+                    paddingDuration: musicPaddingDuration,
+                    enableFadeOut: enableMusicFadeOut,
+                    fadeOutDuration: musicFadeOutDuration
+                  }}
+                  onLoad={applyCreatorTemplate}
+                  onQueue={queueCreatorBatch}
+                />
               </CardContent>
             </Card>
           )}
@@ -1486,13 +1540,47 @@ export default function App() {
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-slate-400">{t('labels.iterations')}</label>
                   <Input
+                    data-testid="loop-iterations"
+                    aria-label={t('labels.iterations')}
                     type="number"
                     className="bg-slate-800 border-slate-700 text-white h-12"
                     value={iterations}
                     onChange={(e) => setIterations(Number(e.target.value))}
                     min={1}
+                    max={MAX_LOOP_ITERATIONS}
+                    step={1}
                   />
+                  {!isValidLoopIterations(iterations) && (
+                    <p role="alert" className="text-sm text-red-400">{t('loopPresets.invalidIterations')}</p>
+                  )}
                 </div>
+
+                {loopFile && (
+                  <div className="space-y-2">
+                    <div className="text-sm font-medium text-slate-300">{t('loopPresets.target')}</div>
+                    <div className="grid grid-cols-3 gap-2">
+                      {[1, 3, 10].map(hours => {
+                        const count = iterationsForTargetDuration(loopVideoDuration, hours * 3600)
+                        return (
+                          <Button
+                            key={hours}
+                            data-testid={`loop-preset-${hours}h`}
+                            type="button"
+                            variant="outline"
+                            className="bg-slate-800 border-slate-700 text-blue-300"
+                            disabled={count === null}
+                            onClick={() => count !== null && setIterations(count)}
+                          >
+                            {t('loopPresets.hours', { count: hours })}
+                          </Button>
+                        )
+                      })}
+                    </div>
+                    <p className="text-xs text-slate-400">{loopVideoDuration > 0
+                      ? t('loopPresets.completeCopies')
+                      : t('loopPresets.durationUnavailable')}</p>
+                  </div>
+                )}
 
                 {/* Show estimated video time */}
                 {loopFile && getEstimatedTime() && (
@@ -1531,7 +1619,7 @@ export default function App() {
 
                 <Button
                   className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold h-14 text-lg"
-                  disabled={!loopFile}
+                  disabled={!loopFile || !isValidLoopIterations(iterations)}
                   onClick={handleLoopProcess}
                 >
                   {t('buttons.addToQueue')}
@@ -1803,8 +1891,10 @@ export default function App() {
           history={history}
           onCancelJob={cancelJob}
           onRemoveJob={removeJob}
+          onResumeJob={resumeJob}
           onDeleteHistoryItem={deleteHistoryItem}
           onClearHistory={clearHistory}
+          onExtendVideo={extendOutput}
         />
       </main>
 

@@ -1,4 +1,5 @@
 import { ipcRenderer, contextBridge, IpcRendererEvent } from 'electron'
+import type { CreatorTemplateDraft } from '../src/types/creator.js'
 
 /**
  * SECURITY: Never expose ipcRenderer directly to the renderer process.
@@ -28,6 +29,14 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
   showNotification: (data) => ipcRenderer.invoke('notification:show', data),
   cancelCurrentJob: () => ipcRenderer.invoke('job:cancel'),
+  // Creator automation (authorization and validation are performed in main)
+  getCreatorAccess: () => ipcRenderer.invoke('creator:access'),
+  listCreatorTemplates: () => ipcRenderer.invoke('creator:list'),
+  saveCreatorTemplate: (draft: CreatorTemplateDraft) => ipcRenderer.invoke('creator:save', draft),
+  loadCreatorTemplate: (id: string) => ipcRenderer.invoke('creator:load', id),
+  removeCreatorTemplate: (id: string) => ipcRenderer.invoke('creator:remove', id),
+  prepareCreatorBatch: (id: string, paths: string[], groupSize: number) =>
+    ipcRenderer.invoke('creator:prepare-batch', id, paths, groupSize),
   // Settings
   getLanguage: () => ipcRenderer.invoke('settings:get-language'),
   setLanguage: (data) => ipcRenderer.invoke('settings:set-language', data),
