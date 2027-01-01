@@ -1,4 +1,46 @@
 {
+  "creator": {
+    "title": "Plantillas de creación",
+    "checking": "Comprobando acceso…",
+    "lockedTitle": "La automatización de creación llegará a Pro",
+    "lockedDescription": "Guarda plantillas reutilizables y crea varios vídeos con una selección de pistas. Las herramientas gratuitas siguen disponibles.",
+    "preview": "Vista previa de desarrollo; no se ha realizado ninguna compra.",
+    "saveCurrent": "Guardar ajustes actuales",
+    "namePlaceholder": "Nombre de plantilla (p. ej., lista de café)",
+    "saveTemplate": "Guardar plantilla",
+    "saveHint": "Guarda localmente la portada, el orden de las pistas y las transiciones.",
+    "savedTemplates": "Plantillas guardadas",
+    "templateSummary": "{{count}} pista(s) · {{cover}}",
+    "noCover": "Sin portada",
+    "loadTemplate": "Cargar plantilla",
+    "deleteTemplate": "Eliminar plantilla",
+    "confirmDelete": "¿Eliminar «{{name}}»? Los archivos multimedia no se eliminarán.",
+    "loadHint": "Al cargar se sustituyen la música, la portada y las transiciones actuales.",
+    "batchTitle": "Creación de vídeos por lotes",
+    "batchHint": "Aplica la portada y las transiciones a pistas nuevas. Los grupos siguen el orden de selección; el último puede ser más pequeño.",
+    "chooseTracks": "Elegir archivos de audio",
+    "tracksPerVideo": "Pistas por vídeo",
+    "batchCount": "{{tracks}} pista(s) → {{count}} vídeo(s)",
+    "queueVideos": "Añadir {{count}} vídeo(s) a la cola",
+    "batchQueued": "Se añadieron {{count}} vídeo(s) a la cola.",
+    "errors": {
+      "notEntitled": "Las herramientas no están disponibles en esta versión.",
+      "invalidInput": "Comprueba el nombre, los ajustes o el tamaño del grupo.",
+      "missingFile": "Falta un archivo multimedia, no se puede leer o no es compatible.",
+      "duplicateName": "Ya existe ese nombre de plantilla.",
+      "limitReached": "Se alcanzó el límite (50 plantillas o 100 pistas).",
+      "notFound": "La plantilla ya no existe.",
+      "storageError": "No se pudo acceder a las plantillas. Inténtalo de nuevo."
+    }
+  },
+  "loopPresets": {
+    "target": "Duración objetivo",
+    "hours": "{{count}} h",
+    "completeCopies": "Repite clips completos hasta alcanzar al menos el objetivo. Consulta la duración estimada.",
+    "durationUnavailable": "Disponible al detectar la duración. También puedes introducir el número de repeticiones.",
+    "invalidIterations": "Introduce un número entero positivo dentro del intervalo permitido.",
+    "extendOutput": "Alargar este vídeo"
+  },
   "app": {
     "title": "LoopMate",
     "tagline": "Crea videos en 1 minuto, incluso para principiantes"

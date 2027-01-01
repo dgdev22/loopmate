@@ -1,4 +1,46 @@
 {
+  "creator": {
+    "title": "クリエイターテンプレート",
+    "checking": "利用権限を確認中…",
+    "lockedTitle": "Pro の制作自動化を準備中",
+    "lockedDescription": "テンプレートを保存し、選んだ楽曲から複数の動画を制作できます。既存の無料機能は引き続き利用できます。",
+    "preview": "開発用プレビュー — 購入済みではありません。",
+    "saveCurrent": "現在の設定を保存",
+    "namePlaceholder": "テンプレート名（例：カフェ用プレイリスト）",
+    "saveTemplate": "テンプレートを保存",
+    "saveHint": "カバー画像、楽曲の順序、切り替え設定をローカルに保存します。",
+    "savedTemplates": "保存済みテンプレート",
+    "templateSummary": "{{count}} 曲 · {{cover}}",
+    "noCover": "カバーなし",
+    "loadTemplate": "テンプレートを読み込む",
+    "deleteTemplate": "テンプレートを削除",
+    "confirmDelete": "「{{name}}」を削除しますか？元のメディアファイルは削除されません。",
+    "loadHint": "現在の楽曲、カバー、切り替え設定を置き換えます。",
+    "batchTitle": "動画の一括作成",
+    "batchHint": "選んだ楽曲にテンプレートのカバーと切り替え設定を適用します。選択順にまとめ、最後のグループは少なくなる場合があります。",
+    "chooseTracks": "音楽ファイルを選択",
+    "tracksPerVideo": "動画ごとの楽曲数",
+    "batchCount": "{{tracks}} 曲 → {{count}} 本",
+    "queueVideos": "{{count}} 本をキューに追加",
+    "batchQueued": "{{count}} 本をキューに追加しました。",
+    "errors": {
+      "notEntitled": "このビルドでは利用できません。",
+      "invalidInput": "名前、設定、グループ数を確認してください。",
+      "missingFile": "メディアファイルがないか、読み取れないか、非対応です。",
+      "duplicateName": "同名のテンプレートがあります。",
+      "limitReached": "上限に達しました（テンプレート50件または楽曲100曲）。",
+      "notFound": "テンプレートが見つかりません。",
+      "storageError": "テンプレートにアクセスできません。再試行してください。"
+    }
+  },
+  "loopPresets": {
+    "target": "目標再生時間",
+    "hours": "{{count}}時間",
+    "completeCopies": "動画を丸ごと繰り返して目標時間以上にします。下の推定時間を確認してください。",
+    "durationUnavailable": "動画の長さの検出後に設定できます。回数の手入力も可能です。",
+    "invalidIterations": "対応範囲内の1以上の整数を入力してください。",
+    "extendOutput": "この動画を延長"
+  },
   "app": {
     "title": "LoopMate",
     "tagline": "初心者でも1分で完了する動画制作"

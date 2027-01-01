@@ -1,4 +1,46 @@
 {
+  "creator": {
+    "title": "Modèles de création",
+    "checking": "Vérification de l’accès…",
+    "lockedTitle": "L’automatisation de création arrive dans Pro",
+    "lockedDescription": "Enregistrez des modèles réutilisables et créez plusieurs vidéos à partir d’une sélection de pistes. Les outils gratuits restent disponibles.",
+    "preview": "Aperçu de développement — aucun achat effectué.",
+    "saveCurrent": "Enregistrer les réglages actuels",
+    "namePlaceholder": "Nom du modèle (ex. playlist café)",
+    "saveTemplate": "Enregistrer le modèle",
+    "saveHint": "Enregistre localement la couverture, l’ordre des pistes et les transitions.",
+    "savedTemplates": "Modèles enregistrés",
+    "templateSummary": "{{count}} piste(s) · {{cover}}",
+    "noCover": "Sans couverture",
+    "loadTemplate": "Charger le modèle",
+    "deleteTemplate": "Supprimer le modèle",
+    "confirmDelete": "Supprimer « {{name}} » ? Les fichiers multimédias ne seront pas supprimés.",
+    "loadHint": "Le chargement remplace la musique, la couverture et les transitions actuelles.",
+    "batchTitle": "Création de vidéos par lots",
+    "batchHint": "Appliquez la couverture et les transitions à de nouvelles pistes. Les groupes suivent l’ordre de sélection ; le dernier peut être plus petit.",
+    "chooseTracks": "Choisir des fichiers audio",
+    "tracksPerVideo": "Pistes par vidéo",
+    "batchCount": "{{tracks}} piste(s) → {{count}} vidéo(s)",
+    "queueVideos": "Mettre {{count}} vidéo(s) en file",
+    "batchQueued": "{{count}} vidéo(s) mises en file.",
+    "errors": {
+      "notEntitled": "Les outils ne sont pas disponibles dans cette version.",
+      "invalidInput": "Vérifiez le nom, les réglages ou la taille du groupe.",
+      "missingFile": "Un fichier est manquant, illisible ou non pris en charge.",
+      "duplicateName": "Ce nom de modèle existe déjà.",
+      "limitReached": "Limite atteinte (50 modèles ou 100 pistes).",
+      "notFound": "Ce modèle n’existe plus.",
+      "storageError": "Impossible d’accéder aux modèles. Réessayez."
+    }
+  },
+  "loopPresets": {
+    "target": "Durée de lecture cible",
+    "hours": "{{count}} h",
+    "completeCopies": "Répète des clips entiers jusqu’à atteindre au moins la cible. Vérifiez la durée estimée.",
+    "durationUnavailable": "Disponible après détection de la durée. Vous pouvez saisir le nombre de répétitions.",
+    "invalidIterations": "Saisissez un nombre entier positif dans la plage prise en charge.",
+    "extendOutput": "Prolonger cette vidéo"
+  },
   "app": {
     "title": "LoopMate",
     "tagline": "Créez des vidéos en 1 minute, même pour les débutants"

@@ -1,4 +1,46 @@
 {
+  "creator": {
+    "title": "创作者模板",
+    "checking": "正在检查访问权限…",
+    "lockedTitle": "Pro 创作自动化即将推出",
+    "lockedDescription": "保存可重复使用的模板，一次选择音乐即可制作多个视频。现有免费功能仍可使用。",
+    "preview": "开发预览 — 尚未购买。",
+    "saveCurrent": "保存当前设置",
+    "namePlaceholder": "模板名称（例如：咖啡馆歌单）",
+    "saveTemplate": "保存模板",
+    "saveHint": "将封面、曲目顺序和过渡设置保存在本地。",
+    "savedTemplates": "已保存的模板",
+    "templateSummary": "{{count}} 首曲目 · {{cover}}",
+    "noCover": "无封面",
+    "loadTemplate": "加载模板",
+    "deleteTemplate": "删除模板",
+    "confirmDelete": "删除“{{name}}”？原始媒体文件不会被删除。",
+    "loadHint": "加载会替换当前音乐、封面和过渡设置。",
+    "batchTitle": "批量制作视频",
+    "batchHint": "将模板的封面和过渡设置应用于新选择的曲目。按选择顺序分组，最后一组可能较少。",
+    "chooseTracks": "选择音频文件",
+    "tracksPerVideo": "每个视频的曲目数",
+    "batchCount": "{{tracks}} 首曲目 → {{count}} 个视频",
+    "queueVideos": "将 {{count}} 个视频加入队列",
+    "batchQueued": "已将 {{count}} 个视频加入队列。",
+    "errors": {
+      "notEntitled": "此版本无法使用创作者工具。",
+      "invalidInput": "请检查模板名称、设置或分组大小。",
+      "missingFile": "媒体文件不存在、无法读取或不受支持。",
+      "duplicateName": "模板名称已存在。",
+      "limitReached": "已达到上限（50 个模板或 100 首曲目）。",
+      "notFound": "模板已不存在。",
+      "storageError": "无法访问已保存的模板，请重试。"
+    }
+  },
+  "loopPresets": {
+    "target": "目标播放时长",
+    "hours": "{{count}} 小时",
+    "completeCopies": "完整重复视频直至达到目标时长。请查看下方的预计时长。",
+    "durationUnavailable": "检测到视频时长后即可选择目标时长，也可以手动输入重复次数。",
+    "invalidIterations": "请输入支持范围内的正整数重复次数。",
+    "extendOutput": "延长此视频"
+  },
   "app": {
     "title": "LoopMate",
     "tagline": "即使是初学者也能在1分钟内完成视频制作"

@@ -1,4 +1,46 @@
 {
+  "creator": {
+    "title": "Modelli per creator",
+    "checking": "Verifica dell’accesso…",
+    "lockedTitle": "L’automazione per creator arriverà in Pro",
+    "lockedDescription": "Salva modelli riutilizzabili e crea più video con una selezione di brani. Gli strumenti gratuiti rimangono disponibili.",
+    "preview": "Anteprima di sviluppo — nessun acquisto effettuato.",
+    "saveCurrent": "Salva impostazioni attuali",
+    "namePlaceholder": "Nome modello (es. playlist caffè)",
+    "saveTemplate": "Salva modello",
+    "saveHint": "Salva in locale copertina, ordine dei brani e transizioni.",
+    "savedTemplates": "Modelli salvati",
+    "templateSummary": "{{count}} brano/i · {{cover}}",
+    "noCover": "Senza copertina",
+    "loadTemplate": "Carica modello",
+    "deleteTemplate": "Elimina modello",
+    "confirmDelete": "Eliminare «{{name}}»? I file multimediali non verranno eliminati.",
+    "loadHint": "Il caricamento sostituisce musica, copertina e transizioni attuali.",
+    "batchTitle": "Creazione di video in serie",
+    "batchHint": "Applica copertina e transizioni ai nuovi brani. I gruppi seguono l’ordine di selezione; l’ultimo può essere più piccolo.",
+    "chooseTracks": "Scegli file audio",
+    "tracksPerVideo": "Brani per video",
+    "batchCount": "{{tracks}} brano/i → {{count}} video",
+    "queueVideos": "Accoda {{count}} video",
+    "batchQueued": "{{count}} video accodati.",
+    "errors": {
+      "notEntitled": "Gli strumenti non sono disponibili in questa versione.",
+      "invalidInput": "Controlla nome, impostazioni o dimensione del gruppo.",
+      "missingFile": "Un file multimediale manca, è illeggibile o non è supportato.",
+      "duplicateName": "Il nome del modello esiste già.",
+      "limitReached": "Limite raggiunto (50 modelli o 100 brani).",
+      "notFound": "Il modello non esiste più.",
+      "storageError": "Impossibile accedere ai modelli. Riprova."
+    }
+  },
+  "loopPresets": {
+    "target": "Durata obiettivo",
+    "hours": "{{count}} h",
+    "completeCopies": "Ripete clip intere fino a raggiungere almeno l’obiettivo. Controlla la durata stimata.",
+    "durationUnavailable": "Disponibile dopo il rilevamento della durata. Puoi anche inserire manualmente il numero di ripetizioni.",
+    "invalidIterations": "Inserisci un numero intero positivo nell’intervallo supportato.",
+    "extendOutput": "Estendi questo video"
+  },
   "app": {
     "title": "LoopMate",
     "tagline": "Crie vídeos em 1 minuto, mesmo para iniciantes"

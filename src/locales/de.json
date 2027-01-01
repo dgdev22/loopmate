@@ -1,4 +1,46 @@
 {
+  "creator": {
+    "title": "Creator-Vorlagen",
+    "checking": "Zugriff wird geprüft…",
+    "lockedTitle": "Automatisierte Erstellung kommt zu Pro",
+    "lockedDescription": "Speichere wiederverwendbare Vorlagen und erstelle mehrere Videos aus ausgewählten Titeln. Die kostenlosen Werkzeuge bleiben verfügbar.",
+    "preview": "Entwicklungsvorschau – kein Kauf erfolgt.",
+    "saveCurrent": "Aktuelle Einstellungen speichern",
+    "namePlaceholder": "Vorlagenname (z. B. Café-Playlist)",
+    "saveTemplate": "Vorlage speichern",
+    "saveHint": "Speichert Cover, Titelreihenfolge und Übergänge lokal.",
+    "savedTemplates": "Gespeicherte Vorlagen",
+    "templateSummary": "{{count}} Titel · {{cover}}",
+    "noCover": "Kein Cover",
+    "loadTemplate": "Vorlage laden",
+    "deleteTemplate": "Vorlage löschen",
+    "confirmDelete": "„{{name}}“ löschen? Die Mediendateien werden nicht gelöscht.",
+    "loadHint": "Beim Laden werden Musik, Cover und Übergänge ersetzt.",
+    "batchTitle": "Video-Stapelverarbeitung",
+    "batchHint": "Cover und Übergänge auf neu ausgewählte Titel anwenden. Gruppen folgen der Auswahlreihenfolge; die letzte kann kleiner sein.",
+    "chooseTracks": "Audiodateien auswählen",
+    "tracksPerVideo": "Titel pro Video",
+    "batchCount": "{{tracks}} Titel → {{count}} Video(s)",
+    "queueVideos": "{{count}} Video(s) einreihen",
+    "batchQueued": "{{count}} Video(s) eingereiht.",
+    "errors": {
+      "notEntitled": "Die Creator-Werkzeuge sind in dieser Version nicht verfügbar.",
+      "invalidInput": "Prüfe den Namen, die Einstellungen oder Gruppengröße.",
+      "missingFile": "Eine Mediendatei fehlt, ist nicht lesbar oder wird nicht unterstützt.",
+      "duplicateName": "Der Vorlagenname existiert bereits.",
+      "limitReached": "Limit erreicht (50 Vorlagen oder 100 Titel).",
+      "notFound": "Die Vorlage existiert nicht mehr.",
+      "storageError": "Zugriff auf Vorlagen fehlgeschlagen. Versuche es erneut."
+    }
+  },
+  "loopPresets": {
+    "target": "Ziel-Wiedergabedauer",
+    "hours": "{{count}} Std.",
+    "completeCopies": "Wiederholt ganze Clips bis mindestens zur Zieldauer. Prüfe die geschätzte Länge.",
+    "durationUnavailable": "Verfügbar, sobald die Dauer erkannt wurde. Die Anzahl kann auch manuell eingegeben werden.",
+    "invalidIterations": "Gib eine positive ganze Wiederholungszahl im gültigen Bereich ein.",
+    "extendOutput": "Dieses Video verlängern"
+  },
   "app": {
     "title": "LoopMate",
     "tagline": "Erstellen Sie Videos in 1 Minute, auch für Anfänger"

@@ -1,16 +1,17 @@
 import { useTranslation } from 'react-i18next'
 import { HistoryItem } from '@/types'
 import { Button } from "@/components/ui/button"
-import { History, Music, FileVideo, Plus, Trash2, X, ExternalLink } from "lucide-react"
+import { History, Music, FileVideo, Plus, Trash2, X, ExternalLink, Repeat } from "lucide-react"
 import { CopyTimestampsButton } from "./CopyTimestampsButton"
 
 interface HistoryPanelProps {
   history: HistoryItem[]
   onDeleteItem: (id: string) => void
   onClearHistory: () => void
+  onExtendVideo?: (path: string) => void
 }
 
-export function HistoryPanel({ history, onDeleteItem, onClearHistory }: HistoryPanelProps) {
+export function HistoryPanel({ history, onDeleteItem, onClearHistory, onExtendVideo }: HistoryPanelProps) {
   const { t, i18n } = useTranslation()
 
   // Format duration in milliseconds to human-readable string
@@ -151,6 +152,18 @@ export function HistoryPanel({ history, onDeleteItem, onClearHistory }: HistoryP
                       {typeof item.outputFile === 'string' ? item.outputFile.split(/[/\\]/).pop() : 'Output File'}
                     </Button>
                     
+                    {typeof item.outputFile === 'string' && onExtendVideo && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="w-full text-blue-300 hover:bg-blue-950"
+                        onClick={() => onExtendVideo(item.outputFile!)}
+                      >
+                        <Repeat className="w-3 h-3 mr-1" />
+                        {t('loopPresets.extendOutput')}
+                      </Button>
+                    )}
+
                     {/* Copy Timestamps Button for Concat and Playlist Jobs */}
                     {(item.type === 'video-concat' || item.type === 'music-video') && item.timestampText && (
                       <CopyTimestampsButton timestampText={item.timestampText} />
