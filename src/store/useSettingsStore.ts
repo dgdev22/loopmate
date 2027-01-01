@@ -1,4 +1,7 @@
 import { create } from 'zustand'
+import { isAudioQualityPreset, normalizeFileExtensions } from '../lib/settingsValidation'
+import type { AudioQualityPreset, FileExtensions } from '../lib/settingsValidation'
+export type { AudioQualityPreset, FileExtensions } from '../lib/settingsValidation'
 
 /**
  * Settings Store for managing user preferences
@@ -6,14 +9,6 @@ import { create } from 'zustand'
  */
 
 // Note: window.electronAPI is typed globally in src/types/electronAPI.d.ts
-
-export interface FileExtensions {
-  image: string[]
-  video: string[]
-  audio: string[]
-}
-
-export type AudioQualityPreset = 'low' | 'medium' | 'high' | 'studio'
 
 export interface AudioQualityConfig {
   preset: AudioQualityPreset
@@ -84,7 +79,23 @@ export interface SettingsState {
   clearError: () => void
 }
 
-export const useSettingsStore = create<SettingsState>((set, get) => ({
+async function waitForAll(operations: Promise<void>[]): Promise<void> {
+  const result = await Promise.allSettled(operations)
+  const failed = result.find(item => item.status === 'rejected')
+  if (failed?.status === 'rejected') throw failed.reason
+}
+
+export const useSettingsStore = create<SettingsState>((set, get) => {
+  let pending = 0
+  function begin() {
+    pending++
+    set({ isLoading: true, error: null })
+  }
+  function end() {
+    pending--
+    set({ isLoading: pending > 0 })
+  }
+  return ({
   // Initial state
   fileExtensions: DEFAULT_FILE_EXTENSIONS,
   audioQuality: DEFAULT_AUDIO_QUALITY,
@@ -96,19 +107,18 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
    * Load all settings from electron-store
    */
   loadSettings: async (): Promise<void> => {
-    set({ isLoading: true, error: null })
+    begin()
     try {
-      await Promise.all([
+      await waitForAll([
         get().loadFileExtensions(),
         get().loadAudioQuality(),
         get().loadFastMode()
       ])
-      set({ isLoading: false })
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to load settings'
-      set({ error: errorMessage, isLoading: false })
+      set({ error: errorMessage })
       console.error('Failed to load settings:', error)
-    }
+    } finally { end() }
   },
 
   /**
@@ -117,7 +127,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   loadFileExtensions: async (): Promise<void> => {
     try {
       if (window.electronAPI?.getFileExtensions) {
-        const extensions = await window.electronAPI.getFileExtensions()
+        const extensions = normalizeFileExtensions(await window.electronAPI.getFileExtensions())
         set({ fileExtensions: extensions })
       } else {
         console.warn('Electron API not available, using default file extensions')
@@ -125,7 +135,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     } catch (error) {
       console.error('Failed to load file extensions:', error)
       // Fallback to defaults on error
-      set({ fileExtensions: DEFAULT_FILE_EXTENSIONS })
+      set({ fileExtensions: normalizeFileExtensions(DEFAULT_FILE_EXTENSIONS) })
       throw error
     }
   },
@@ -134,20 +144,22 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
    * Save file extensions to electron-store
    */
   saveFileExtensions: async (extensions: FileExtensions): Promise<void> => {
-    set({ isLoading: true, error: null })
+    begin()
     try {
       if (window.electronAPI?.setFileExtensions) {
-        await window.electronAPI.setFileExtensions(extensions)
-        set({ fileExtensions: extensions, isLoading: false })
+        const normalized = normalizeFileExtensions(extensions)
+        const result = await window.electronAPI.setFileExtensions(normalized)
+        if (!result.success) throw new Error('Failed to save file extensions')
+        set({ fileExtensions: normalized })
       } else {
         throw new Error('Electron API not available')
       }
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to save file extensions'
-      set({ error: errorMessage, isLoading: false })
+      set({ error: errorMessage })
       console.error('Failed to save file extensions:', error)
       throw error
-    }
+    } finally { end() }
   },
 
   /**
@@ -157,6 +169,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     try {
       if (window.electronAPI?.getAudioQuality) {
         const result = await window.electronAPI.getAudioQuality()
+        if (!isAudioQualityPreset(result.quality)) throw new Error('Invalid stored audio quality')
         set({ audioQuality: result.quality })
       } else {
         console.warn('Electron API not available, using default audio quality')
@@ -173,20 +186,22 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
    * Save audio quality to electron-store
    */
   saveAudioQuality: async (quality: AudioQualityPreset): Promise<void> => {
-    set({ isLoading: true, error: null })
+    begin()
     try {
       if (window.electronAPI?.setAudioQuality) {
-        await window.electronAPI.setAudioQuality({ quality })
-        set({ audioQuality: quality, isLoading: false })
+        if (!isAudioQualityPreset(quality)) throw new Error('Invalid audio quality')
+        const result = await window.electronAPI.setAudioQuality({ quality })
+        if (!result.success) throw new Error('Failed to save audio quality')
+        set({ audioQuality: quality })
       } else {
         throw new Error('Electron API not available')
       }
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to save audio quality'
-      set({ error: errorMessage, isLoading: false })
+      set({ error: errorMessage })
       console.error('Failed to save audio quality:', error)
       throw error
-    }
+    } finally { end() }
   },
 
   /**
@@ -196,6 +211,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     try {
       if (window.electronAPI?.getFastMode) {
         const result = await window.electronAPI.getFastMode()
+        if (typeof result.fastMode !== 'boolean') throw new Error('Invalid stored fast mode')
         set({ fastMode: result.fastMode })
       } else {
         console.warn('Electron API not available, using default fast mode')
@@ -212,47 +228,48 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
    * Save fast mode setting to electron-store
    */
   saveFastMode: async (fastMode: boolean): Promise<void> => {
-    set({ isLoading: true, error: null })
+    begin()
     try {
       if (window.electronAPI?.setFastMode) {
-        await window.electronAPI.setFastMode({ fastMode })
-        set({ fastMode, isLoading: false })
+        if (typeof fastMode !== 'boolean') throw new Error('Invalid fast mode')
+        const result = await window.electronAPI.setFastMode({ fastMode })
+        if (!result.success) throw new Error('Failed to save fast mode')
+        set({ fastMode })
       } else {
         throw new Error('Electron API not available')
       }
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to save fast mode'
-      set({ error: errorMessage, isLoading: false })
+      set({ error: errorMessage })
       console.error('Failed to save fast mode:', error)
       throw error
-    }
+    } finally { end() }
   },
 
   /**
    * Get the current audio quality configuration
    */
   getAudioQualityConfig: (): AudioQualityConfig => {
-    return AUDIO_QUALITY_PRESETS[get().audioQuality]
+    return AUDIO_QUALITY_PRESETS[get().audioQuality] ?? AUDIO_QUALITY_PRESETS.high
   },
 
   /**
    * Reset all settings to default values
    */
   resetToDefaults: async (): Promise<void> => {
-    set({ isLoading: true, error: null })
+    begin()
     try {
-      await Promise.all([
+      await waitForAll([
         get().saveFileExtensions(DEFAULT_FILE_EXTENSIONS),
         get().saveAudioQuality(DEFAULT_AUDIO_QUALITY),
         get().saveFastMode(true)
       ])
-      set({ isLoading: false })
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to reset settings'
-      set({ error: errorMessage, isLoading: false })
+      set({ error: errorMessage })
       console.error('Failed to reset settings:', error)
       throw error
-    }
+    } finally { end() }
   },
 
   /**
@@ -261,7 +278,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   clearError: (): void => {
     set({ error: null })
   }
-}))
+  })
+})
 
 // Selector hooks for optimized re-renders
 export const useFileExtensions = () => useSettingsStore(state => state.fileExtensions)

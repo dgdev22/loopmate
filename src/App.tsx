@@ -171,7 +171,7 @@ export default function App() {
 
   // Load file extension settings
   useEffect(() => {
-    loadFileExtensions()
+    void loadFileExtensions().catch(() => { /* Store uses validated defaults on failure. */ })
   }, [loadFileExtensions])
 
   // Load image as data URL for preview
