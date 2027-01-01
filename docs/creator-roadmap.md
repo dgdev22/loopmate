@@ -98,6 +98,13 @@ for queueState and loopDuration. These are unit-test instrumentation figures,
 not whole Electron app coverage; the renderer and actual packaged Store app
 need separate E2E verification.
 
+Follow-up persistence regression suite: 151 local Jest tests across 17 suites.
+The instrumented report measured 97.8% lines and 89.34% branches, with
+100% lines for history, settings and shared settings validation. History
+and settings now have scoped coverage gates as well. The history tests cover
+old records, invalid snapshots, storage quota retries, failed deletion/clear,
+and StrictMode; settings test both persisted and failed IPC reads/writes.
+
 ## January 3: release candidate, not guaranteed Store publication
 
 - [ ] Keep the existing free Store listing. Proposed first commercial tier:

@@ -33,7 +33,10 @@ export default {
     './electron/utils/creatorPublish.ts': { statements: 95, branches: 90, functions: 95, lines: 95 },
     './src/lib/publishKit.ts': { statements: 95, branches: 90, functions: 95, lines: 95 },
     './src/lib/queueState.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    './src/lib/loopDuration.ts': { statements: 100, branches: 100, functions: 100, lines: 100 }
+    './src/lib/loopDuration.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
+    './src/lib/settingsValidation.ts': { statements: 95, branches: 95, functions: 95, lines: 95 },
+    './src/hooks/useHistory.ts': { statements: 95, branches: 90, functions: 95, lines: 95 },
+    './src/store/useSettingsStore.ts': { statements: 90, branches: 80, functions: 90, lines: 95 }
   },
   coverageDirectory: 'coverage',
   coverageReporters: ['text', 'lcov', 'html', 'json', 'json-summary']

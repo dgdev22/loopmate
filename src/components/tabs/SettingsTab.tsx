@@ -33,23 +33,19 @@ export function SettingsTab({
   const [isClearing, setIsClearing] = useState(false)
   const { 
     fileExtensions, 
-    loadFileExtensions, 
+    loadSettings,
     saveFileExtensions,
     audioQuality,
-    loadAudioQuality,
     saveAudioQuality,
     fastMode,
-    loadFastMode,
     saveFastMode
   } = useSettingsStore()
   const [localExtensions, setLocalExtensions] = useState(fileExtensions)
   const [isSaving, setIsSaving] = useState(false)
 
   useEffect(() => {
-    loadFileExtensions()
-    loadAudioQuality()
-    loadFastMode()
-  }, [loadFileExtensions, loadAudioQuality, loadFastMode])
+    void loadSettings()
+  }, [loadSettings])
 
   useEffect(() => {
     setLocalExtensions(fileExtensions)

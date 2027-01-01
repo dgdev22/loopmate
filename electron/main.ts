@@ -30,6 +30,7 @@ import type { FfmpegMetadata } from './utils/ffmpeg/types.js'
 import { streamLoopOption } from '../src/lib/loopDuration.js'
 import { createCreatorPublishService } from './utils/creatorPublish.js'
 import { createCreatorAudioService, renderCreatorAudio } from './utils/creatorAudio.js'
+import { isAudioQualityPreset, normalizeFileExtensions } from '../src/lib/settingsValidation.js'
 import { createAccessResolver, createCreatorService } from './utils/creatorPro.js'
 import type { CreatorTemplate } from '../src/types/creator.js'
 
@@ -848,32 +849,9 @@ ipcMain.handle('settings:get-file-extensions', async () => {
   }
 })
 
-ipcMain.handle('settings:set-file-extensions', async (_event, { image, video, audio }: { image: string[], video: string[], audio: string[] }) => {
-  const validateExtensions = (exts: string[]): string[] => {
-    return exts
-      .map(ext => ext.trim().toLowerCase())
-      .filter(ext => {
-        if (!ext.startsWith('.')) {
-          ext = '.' + ext
-        }
-        return /^\.\w+$/.test(ext)
-      })
-      .filter((ext, index, self) => self.indexOf(ext) === index) // Remove duplicates
-  }
-
-  const validatedImage = validateExtensions(image)
-  const validatedVideo = validateExtensions(video)
-  const validatedAudio = validateExtensions(audio)
-
-  // At least one extension required
-  if (validatedImage.length === 0 || validatedVideo.length === 0 || validatedAudio.length === 0) {
-    throw new Error('At least one extension is required for each file type')
-  }
-
-  store.set('settings.fileExtensions.image', validatedImage)
-  store.set('settings.fileExtensions.video', validatedVideo)
-  store.set('settings.fileExtensions.audio', validatedAudio)
-
+ipcMain.handle('settings:set-file-extensions', async (_event, input: unknown) => {
+  const extensions = normalizeFileExtensions(input)
+  store.set('settings.fileExtensions', extensions)
   return { success: true }
 })
 
@@ -885,10 +863,7 @@ ipcMain.handle('settings:get-audio-quality', async () => {
 })
 
 ipcMain.handle('settings:set-audio-quality', async (_event, { quality }: { quality: string }) => {
-  const VALID_QUALITIES = ['low', 'medium', 'high', 'studio']
-  if (!VALID_QUALITIES.includes(quality)) {
-    throw new Error(`Invalid audio quality: ${quality}. Valid options: ${VALID_QUALITIES.join(', ')}`)
-  }
+  if (!isAudioQualityPreset(quality)) throw new Error('Invalid audio quality')
   
   store.set('settings.audioQuality', quality)
   return { success: true }
